@@ -1,5 +1,3 @@
-####
-
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -674,7 +672,7 @@ async function myOrders(){
   setTimeout(barcodes,0)}
 
 /* ---------- ADMIN ---------- */
-const autoOn=()=>false;
+const autoOn=()=>{try{return localStorage.getItem('ph_auto')==='1'}catch(e){return false}};
 function setAuto(on){try{localStorage.setItem('ph_auto',on?'1':'0')}catch(e){}toast(on?'⚡ Auto-complete ON':'Auto-complete OFF');if(on)completePaid(true)}
 let atab='orders',selS=new Set(),pgN=1,per=10,openId=null,curList=[];
 const ini=s=>(String(s||'?').trim().charAt(0)||'?').toUpperCase();
@@ -1444,4 +1442,45 @@ main.wide{padding:0}
 @media(prefers-reduced-motion:reduce){.blob,#splash *{animation:none!important}}
 @media print{html,body{overflow:visible}.acct,.aacct,.sd{display:none!important}}
 </style>
+<!-- PH-FIXES: paste this whole block just above </body>, after all your other scripts -->
+<script>
+/* 1. Realtime: a unique channel name each time, so reopening a screen
+      does not reuse a channel that is still closing */
+if(db){
+  const makeChannel=db.channel.bind(db);
+  db.channel=(name,opts)=>makeChannel(name+'-'+Math.random().toString(36).slice(2,8),opts);
+}
+
+/* 2. Security: clean student-supplied values before the admin screen shows them */
+function safeOrder(o){
+  const url=u=>/^https:\/\//i.test(u||'')?u:'#';
+  const num=(obj,keys)=>keys.forEach(k=>{if(obj[k]!=null)obj[k]=+obj[k]||0});
+  o.pay_method=o.pay_method==='Cash'?'Cash':'UPI';
+  num(o,['total_pages','copies','color_pages','bw_pages','duplex_pages']);
+  if(o.file_url)o.file_url=url(o.file_url);
+  if(Array.isArray(o.items))o.items.forEach(x=>{
+    num(x,['pages','tp','c','b','d','copies','kc','kb','kd','amt']);
+    x.url=url(x.url);
+  });
+  return o;
+}
+const _renderSafe=renderOrders;
+renderOrders=function(){ADM.forEach(safeOrder);_renderSafe()};
+
+/* 3. CSV export: stop names or notes running as spreadsheet formulas */
+exportCsv=function(list){
+  if(!list.length)return toast('Nothing to export');
+  const q=v=>{let s=String(v??'');if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
+  const head=['Order ID','Date','Name','Phone','Class','Files','File details','Pages','Amount','Payment','Method','Status','Note'];
+  const rows=list.map(o=>[o.order_no,new Date(o.created_at).toLocaleString(),o.name,o.phone,o.class,
+    fileOf(o).map(x=>x.name).join(' | '),fileOf(o).map(x=>x.dt||'-').join(' | '),
+    o.total_pages,o.amount,o.pay_status,o.pay_method,o.status,o.note].map(q).join(','));
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['\ufeff'+[head.map(q).join(','),...rows].join('\n')],{type:'text/csv'}));
+  a.download='printhub_orders.csv';a.click();
+};
+
+/* 4. Redraw once everything has loaded, in case login finished before the add-ons did */
+addEventListener('load',()=>{if(user&&!REC)route()});
+</script>
 </body></html>
