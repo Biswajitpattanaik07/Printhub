@@ -1588,4 +1588,24 @@ exportCsv=function(list){
 /* 4. Redraw once everything has loaded, in case login finished before the add-ons did */
 addEventListener('load',()=>{if(user&&!REC)route()});
 </script>
+<!-- PH-ADMFILES: admin and student can preview every file type -->
+<script>
+const OFFICE_EXT=/^(docx?|odt|rtf|xlsx?|ods|pptx?|odp)$/;
+const _pdfPrevBase=pdfPrev;
+pdfPrev=function(url,name){
+  const x=extOf(name);
+  if(!OFFICE_EXT.test(x))return _pdfPrevBase(url,name);
+  const body=/^https:\/\//i.test(url)
+    ?`<iframe src="https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(url)}" style="width:100%;height:70vh;border:0;border-radius:8px"></iframe><small>If the preview stays blank, use Download / Open.</small>`
+    :'<p>This file is not uploaded yet, so it cannot be previewed here. It will be available after you place the order.</p>';
+  modal(`<h3>👁️ ${esc(name)}</h3><div class="pvb">${body}</div><a class="btn sm" href="${/^https:\/\//i.test(url)?esc(url):'#'}" target="_blank" rel="noopener">⬇️ Download / Open</a>`);
+};
+function admPrev(id,j){const o=ADM.find(x=>x.id===id);if(!o)return;const x=fileOf(o)[j];if(x)pdfPrev(x.url,x.name)}
+const _filesTable0=filesTable;
+filesTable=function(o){
+  let j=0;
+  return _filesTable0(o).replace(/(<a class="btn sm" href="[^"]*" target="_blank" rel="noopener">⬇️ Open \/ Print<\/a>)/g,
+    m=>m+` <button class="btn sm ghost" onclick="admPrev('${o.id}',${j++})">👁️ Preview</button>`);
+};
+</script>
 </body></html>
