@@ -1689,7 +1689,7 @@ loadAdmin=async function(){await _laTot.apply(this,arguments);drawTotals()};
 .ot tr.r.urgent{background:#fff7ed;box-shadow:inset 3px 0 0 #f97316}
 </style>
 <script>
-const URGENT_FEE=10;                       /* ₹ extra for urgent printing – change here */
+const URGENT_FEE=1;                        /* ₹ extra for urgent printing – change here */
 const URG_TAG='⚡ URGENT – ';
 let urgent=false;
 const isUrgent=o=>String(o&&o.note||'').startsWith('⚡ URGENT');
@@ -1736,5 +1736,79 @@ function urgWatch(){if(_uw||!user||!db)return;
   _uw=db.channel('urgent').on('postgres_changes',{event:'INSERT',schema:'public',table:'orders'},p=>{const n=p.new||{};
     if(user&&isAdmin(user)&&isUrgent(n))toast(`⚡ URGENT order ${n.order_no||''} · ${rs(n.amount)} – print first!`)}).subscribe()}
 const _rU=route;route=function(){_rU();urgWatch()};
+</script>
+<!-- PH-INVOICE: professional bill / invoice -->
+<style>
+.inv{background:#fff;color:#1e1b4b;text-align:left;font-size:13px;line-height:1.45;border:1px solid #e0e7ff;border-radius:14px;overflow:hidden}
+.inv *{overflow-wrap:anywhere}
+.inv-h{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;padding:20px 24px;border-bottom:4px solid #7c3aed;background:linear-gradient(180deg,#fff,#f8faff)}
+.inv-b{display:flex;gap:12px;align-items:center}
+.inv-sn{font-size:22px;font-weight:800;color:#2563eb;line-height:1.1}
+.inv-h small,.inv-m small{display:block;color:#6b7280}
+.inv-t{text-align:right}.inv-title{font-size:26px;font-weight:800;color:#7c3aed;letter-spacing:1px}
+.inv-m{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:16px;padding:16px 24px;border-bottom:1px solid #eef2ff;align-items:start}
+.inv-l{font-size:12px;font-weight:700;color:#6b7280;margin-bottom:3px}
+.inv-stamp{justify-self:end;border:3px solid;border-radius:10px;padding:6px 16px;font-size:20px;font-weight:800;transform:rotate(-4deg)}
+.inv-stamp.p{color:#16a34a;border-color:#16a34a}.inv-stamp.u{color:#dc2626;border-color:#dc2626}.inv-stamp.c{color:#b45309;border-color:#b45309}
+.inv-tw{overflow-x:auto;padding:0 24px}
+.inv table{width:100%;border-collapse:collapse;margin:14px 0;min-width:560px}
+.inv th{background:#eef2ff;color:#475569;font-size:12px;text-align:left;padding:9px 8px}
+.inv td{padding:10px 8px;border-bottom:1px solid #eef2ff;vertical-align:top}
+.inv .r,.inv th.r{text-align:right}
+.inv-n{color:#6b7280;font-size:12px}
+.inv-s{display:flex;justify-content:flex-end;padding:0 24px 8px}
+.inv-s table{width:min(320px,100%);min-width:0;margin:0}
+.inv-s td{border:0;padding:4px 8px}.inv-s tr.g td{border-top:2px solid #1e1b4b;font-size:17px;font-weight:800;padding-top:8px}
+.inv-f{display:flex;gap:20px;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:14px 24px;background:#f8faff;border-top:1px solid #eef2ff}
+.inv-f .bcw{margin:6px 0;max-width:280px}
+.inv-ty{text-align:center;padding:12px 24px 18px;color:#6b7280;font-size:12px}
+.mb.invm{max-width:860px;text-align:left;padding:16px}.invm .inv{margin-top:34px}
+@page{size:A4;margin:10mm}
+@media print{.inv{border:0;border-radius:0}.inv,.inv *{-webkit-print-color-adjust:exact;print-color-adjust:exact}.inv-tw{overflow:visible}}
+</style>
+<script>
+function itemLines(x){const L=[],cu=x.mode==='custom',r=v=>cu&&v?` (pg ${esc(v)})`:'';
+  if(+x.c)L.push(`Colour${r(x.co)}: ${+x.c} pg × ${rs(RATE.color)} × ${cp(x,'c')} = <b>${rs(x.c*RATE.color*cp(x,'c'))}</b>`);
+  if(+x.b)L.push(`B&amp;W single-side${r(x.sb)}: ${+x.b} pg × ${rs(RATE.bw)} × ${cp(x,'b')} = <b>${rs(x.b*RATE.bw*cp(x,'b'))}</b>`);
+  if(+x.d){const sh=Math.ceil(x.d/2);L.push(`B&amp;W both-side${r(x.du)}: ${sh} sheet${sh>1?'s':''} × ${rs(RATE.duplex)} × ${cp(x,'d')} = <b>${rs(sh*RATE.duplex*cp(x,'d'))}</b>`)}
+  return L}
+function invoiceHtml(o){
+  const items=fileOf(o),sub=items.reduce((s,x)=>s+(+x.amt||0),0),fee=Math.round((+o.amount-sub)*100)/100,
+    paid=o.pay_status==='paid',cash=o.pay_method==='Cash',d=o.created_at?new Date(o.created_at):new Date(),
+    stamp=paid?['p','PAID']:cash?['c','PAY AT SHOP']:['u','UNPAID'],
+    rows=items.map((x,j)=>`<tr><td>${j+1}</td><td><b>${esc(x.name)}</b>${x.dt?`<div class="inv-n">Note: ${esc(x.dt)}</div>`:''}</td><td>${x.pr?esc(x.pr):(x.mode==='custom'?'Custom':'All pages')}<div class="inv-n">${+x.pages||0} of ${+(x.tp||x.pages)||0} pg</div></td><td>${itemLines(x).map(l=>`<div>${l}</div>`).join('')}</td><td class="r"><b>${x.amt!=null?rs(x.amt):'-'}</b></td></tr>`).join('');
+  return `<div class="inv" id="invoice">
+  <div class="inv-h"><div class="inv-b">${LOGO(44)}<div><div class="inv-sn">${esc(SHOP_NAME)}</div><small>Proprietor: ${esc(cfg.owner)}</small><small>Phone: ${esc(cfg.phone)}</small><small>UPI: ${esc(cfg.upi)}</small></div></div>
+   <div class="inv-t"><div class="inv-title">INVOICE</div><div><b>No. ${esc(o.order_no||'-')}</b></div><small>${d.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})} · ${d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</small></div></div>
+  <div class="inv-m"><div><div class="inv-l">Billed to</div><b>${esc(o.name||'-')}</b><small>Class / Roll: ${esc(o.class||'-')}</small><small>Phone: ${esc(o.phone||'-')}</small><small>${esc(o.email||'')}</small></div>
+   <div><div class="inv-l">Order summary</div><b>${items.length} file${items.length>1?'s':''} · ${+o.total_pages||items.reduce((s,x)=>s+(+x.pages||0),0)} pages</b>${isUrgent(o)?'<small><b>Urgent printing</b></small>':''}${o.note?`<small>Message: ${esc(String(o.note).replace(/^⚡ URGENT – /,''))}</small>`:''}</div>
+   <div class="inv-stamp ${stamp[0]}">${stamp[1]}</div></div>
+  <div class="inv-tw"><table><thead><tr><th>#</th><th>File</th><th>Pages printed</th><th>Print details (pages × rate × copies)</th><th class="r">Amount</th></tr></thead><tbody>${rows}</tbody></table></div>
+  <div class="inv-s"><table><tr><td>Subtotal</td><td class="r">${rs(sub)}</td></tr>${fee>0.001?`<tr><td>${isUrgent(o)?'Urgent printing charge':'Other charges'}</td><td class="r">${rs(fee)}</td></tr>`:''}<tr class="g"><td>Total</td><td class="r">${rs(o.amount)}</td></tr>
+   <tr><td>${paid?'Amount paid':'Balance due'}</td><td class="r"><b>${paid?rs(o.paid_amount!=null?o.paid_amount:o.amount):rs(o.amount)}</b></td></tr></table></div>
+  <div class="inv-f"><div><div class="inv-l">Payment</div><b>${cash?'Cash':'UPI'} · ${paid?'Received':'Not received yet'}</b>${paid&&o.paid_at?`<small>${new Date(o.paid_at).toLocaleString()}</small>`:''}${!paid&&!cash?`<small>Scan the QR to pay ${rs(o.amount)}</small>`:''}${!paid&&cash?'<small>Please pay cash at the counter</small>':''}
+   ${o.order_no?`<div class="bcw"><svg class="bc" data-code="${esc(o.order_no)}"></svg></div>`:''}</div>
+   ${!paid&&!cash?`<div class="invqr pqr" data-am="${+o.amount}" data-no="${esc(o.order_no||'')}"></div>`:''}</div>
+  <div class="inv-ty">Thank you for choosing ${esc(SHOP_NAME)}. Please keep this bill and show the barcode at the counter.<br>This is a computer-generated invoice.</div></div>`}
+function invDraw(){barcodes();document.querySelectorAll('.invqr').forEach(el=>{el.innerHTML='';
+  if(window.QRCode)new QRCode(el,{text:`upi://pay?pa=${cfg.upi}&pn=${encodeURIComponent(SHOP_NAME)}&am=${(+el.dataset.am).toFixed(2)}&cu=INR&tn=${encodeURIComponent(el.dataset.no||'')}`,width:130,height:130,colorDark:'#4c1d95'})})}
+function showBill(id){const o=(isAdmin(user)?ADM:MYO).find(x=>x.id===id);if(!o)return;safeOrder(o);
+  modal(invoiceHtml(o)+`<div class="noprint" style="margin-top:12px"><button class="btn" onclick="doPrint()">🖨️ Print / Save as PDF</button></div>`);
+  const m=$('#mdl .mb');if(m)m.classList.add('invm');invDraw()}
+/* thank-you page = invoice */
+const _thI=thanks;
+thanks=function(o){_thI(o);const r=$('#rcpt');if(!r)return;const cash=o.pay_method==='Cash';
+  r.style.maxWidth='860px';
+  r.innerHTML=`<div class="big">✓</div><h2>Thank you, ${esc(o.name||'Student')}!</h2><p class="mut">Your order is placed. ${cash?'Please pay cash at the counter.':'Pay using the QR in the bill. The shop will confirm your payment.'}</p>${invoiceHtml(o)}<div class="noprint" style="margin-top:14px"><button class="btn" onclick="window.print()">🖨️ Print bill</button> <button class="btn ghost" onclick="studentView()">➕ New order</button></div>`;
+  invDraw();scrollTo(0,0)};
+/* Bill buttons: student orders + admin order details */
+const _moI=myOrders;
+myOrders=async function(){await _moI.apply(this,arguments);
+  document.querySelectorAll('#mine .oc').forEach((c,i)=>{const o=MYO[i],a=c.querySelector('.oa');
+    if(o&&a&&!a.querySelector('.invb'))a.insertAdjacentHTML('beforeend',`<button class="btn sm invb" onclick="showBill('${esc(o.id)}')">🧾 Bill</button>`)})};
+const _roI=renderOrders;
+renderOrders=function(){_roI();
+  const a=document.querySelector('#tb tr.dt .oa');
+  if(a&&openId)a.insertAdjacentHTML('beforeend',`<button class="btn sm ghost" onclick="showBill('${esc(openId)}')">🧾 Invoice</button>`)};
 </script>
 </body></html>
