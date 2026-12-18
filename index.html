@@ -1851,4 +1851,86 @@ invoiceHtml=function(o){let h=_invBase(o);
   const blk=`<div class="bcw"><svg class="bc" data-code="${esc(o.order_no)}"></svg></div>`;
   return h.replace(blk,`<div class="inv-l" style="margin-top:8px">Order barcode</div>${blk}<div class="inv-l" style="margin-top:8px">Payment barcode · amount locked ${rs(o.amount)}</div><div class="bcw"><svg class="bc" data-code="${esc(lockCode(o.order_no,o.amount))}"></svg></div>`)};
 </script>
+<!-- PH-INVOICE2: corporate-style invoice -->
+<style>
+.inv.iv{border:1px solid #cbd5e1;border-radius:4px;color:#0f172a;font-size:12.5px;background:#fff;font-family:system-ui,"Segoe UI",Arial,sans-serif}
+.iv *{box-sizing:border-box}
+.iv-top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;padding:22px 26px 18px}
+.iv-co{display:flex;gap:14px;align-items:flex-start}
+.iv-name{font-size:23px;font-weight:800;letter-spacing:-.3px;color:#1e1b4b;line-height:1.1}
+.iv-sub{color:#475569;margin:2px 0 7px}
+.iv-ad{color:#475569;line-height:1.6}
+.iv-ttl{text-align:right}
+.iv-ttl h1{margin:0 0 8px;font-size:28px;font-weight:300;letter-spacing:7px;color:#1e1b4b}
+.iv-badge{display:inline-block;padding:3px 12px;border:1.5px solid;border-radius:3px;font-weight:700;font-size:12px;letter-spacing:1px}
+.iv-badge.p{color:#15803d;border-color:#15803d}.iv-badge.u{color:#b91c1c;border-color:#b91c1c}.iv-badge.c{color:#b45309;border-color:#b45309}
+.iv-bar{height:5px;background:#1e1b4b;border-bottom:2px solid #7c3aed}
+.iv-meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));border-bottom:1px solid #e2e8f0;background:#f8fafc}
+.iv-meta div{padding:10px 26px;border-right:1px solid #e2e8f0}
+.iv-meta span,.iv-box h4,.iv-lb{display:block;font-size:11px;color:#64748b;font-weight:600;margin:0 0 3px}
+.iv-meta b{font-size:13px}
+.iv-parties{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;padding:16px 26px 4px}
+.iv-box{border:1px solid #e2e8f0;border-radius:4px;padding:10px 14px;line-height:1.6}
+.iv-box b{font-size:14px}.iv-box div{color:#334155}
+.iv-tw{overflow-x:auto;padding:12px 26px 0}
+.inv .iv-t{width:100%;border-collapse:collapse;min-width:560px;margin:0}
+.inv .iv-t th{background:#1e1b4b;color:#fff;font-size:11.5px;font-weight:600;text-align:left;padding:8px 10px;border:0}
+.inv .iv-t td{padding:7px 10px;border-bottom:1px solid #e2e8f0;vertical-align:top}
+.inv .iv-t .r{text-align:right;white-space:nowrap}
+.inv .iv-t tr.f td{background:#f1f5f9;border-bottom:1px solid #cbd5e1}
+.iv-sm{color:#64748b;font-size:11.5px}
+.iv-sum{display:grid;grid-template-columns:minmax(220px,1fr) minmax(240px,330px);gap:20px;padding:14px 26px;align-items:start}
+.iv-words{border-left:3px solid #7c3aed;padding:4px 12px;color:#334155}
+.iv-words b{display:block;color:#0f172a;margin-top:2px}
+.inv .iv-tot{width:100%;min-width:0;border-collapse:collapse}
+.inv .iv-tot td{padding:5px 8px;border:0}.inv .iv-tot .r{text-align:right}
+.inv .iv-tot tr.g td{background:#1e1b4b;color:#fff;font-size:15px;font-weight:800;padding:9px 8px}
+.iv-ft{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;padding:4px 26px 16px}
+.iv-ft .iv-box{padding:10px 14px}
+.iv-ft ol{margin:0;padding-left:16px;color:#475569;line-height:1.6}
+.iv-ft .bcw{margin:4px 0 8px;max-width:100%}
+.iv-sig{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;padding:10px 26px 18px}
+.iv-sig div:last-child{text-align:center;min-width:190px}
+.iv-sig i{display:block;border-top:1px solid #0f172a;margin-top:34px;padding-top:4px;font-style:normal;font-weight:600}
+.iv-end{background:#1e1b4b;color:#cbd5e1;text-align:center;padding:8px 14px;font-size:11px}
+.invqr{display:inline-block;padding:6px;background:#fff;border:1px solid #e2e8f0}
+.invqr img{display:block;width:120px;height:120px}
+</style>
+<script>
+const SHOP_TAGLINE='Printing &amp; Xerox Services',SHOP_GSTIN='';   /* put your GSTIN here if you have one */
+function numWords(n){const a=['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen'],b=['','','Twenty','Thirty','Forty','Fifty','Sixty','Seventy','Eighty','Ninety'];
+  const two=x=>x<20?a[x]:b[Math.floor(x/10)]+(x%10?' '+a[x%10]:''),three=x=>(x>=100?a[Math.floor(x/100)]+' Hundred'+(x%100?' ':''):'')+(x%100?two(x%100):'');
+  if(!n)return 'Zero';let s='';const cr=Math.floor(n/1e7),lk=Math.floor(n/1e5)%100,th=Math.floor(n/1e3)%100,rest=n%1000;
+  if(cr)s+=three(cr)+' Crore ';if(lk)s+=two(lk)+' Lakh ';if(th)s+=two(th)+' Thousand ';if(rest)s+=three(rest);return s.trim()}
+const amtWords=v=>{const r=Math.floor(+v+1e-9),p=Math.round((+v-r)*100);return 'Indian Rupees '+numWords(r)+(p?' and '+numWords(p)+' Paise':'')+' Only'};
+function ivLines(x){const L=[],cu=x.mode==='custom',pg=v=>cu&&v?` (pages ${esc(v)})`:'',cop=k=>{const n=cp(x,k);return n+' cop'+(n>1?'ies':'y')};
+  if(+x.c)L.push([`Colour printing${pg(x.co)}`,`${+x.c} pg × ${cop('c')}`,rs(RATE.color)+' / pg',x.c*RATE.color*cp(x,'c')]);
+  if(+x.b)L.push([`B&amp;W printing, single side${pg(x.sb)}`,`${+x.b} pg × ${cop('b')}`,rs(RATE.bw)+' / pg',x.b*RATE.bw*cp(x,'b')]);
+  if(+x.d){const sh=Math.ceil(x.d/2);L.push([`B&amp;W printing, both sides${pg(x.du)}`,`${+x.d} pg = ${sh} sheet${sh>1?'s':''} × ${cop('d')}`,rs(RATE.duplex)+' / sheet',sh*RATE.duplex*cp(x,'d')])}
+  return L}
+invoiceHtml=function(o){
+  const items=fileOf(o),sub=items.reduce((s,x)=>s+(+x.amt||0),0),fee=Math.round((+o.amount-sub)*100)/100,
+    paid=o.pay_status==='paid',cash=o.pay_method==='Cash',d=o.created_at?new Date(o.created_at):new Date(),
+    bd=paid?['p','PAID']:cash?['c','PAY AT SHOP']:['u','UNPAID'],urg=isUrgent(o),
+    pages=+o.total_pages||items.reduce((s,x)=>s+(+x.pages||0),0),
+    rows=items.map((x,j)=>{const L=ivLines(x);
+      return `<tr class="f"><td>${j+1}</td><td colspan="4"><b>${esc(x.name)}</b> <span class="iv-sm">· ${x.pr?'pages '+esc(x.pr):(x.mode==='custom'?'custom pages':'all pages')} · ${+x.pages||0} of ${+(x.tp||x.pages)||0} pg</span>${x.dt?`<div class="iv-sm">Note: ${esc(x.dt)}</div>`:''}</td></tr>`
+      +(L.length?L.map(l=>`<tr><td></td><td>${l[0]}</td><td>${l[1]}</td><td class="r">${l[2]}</td><td class="r">${rs(l[3])}</td></tr>`).join(''):`<tr><td></td><td>Printing</td><td></td><td class="r"></td><td class="r">${x.amt!=null?rs(x.amt):'-'}</td></tr>`)}).join('');
+  return `<div class="inv iv" id="invoice">
+  <div class="iv-top"><div class="iv-co">${LOGO(48)}<div><div class="iv-name">${esc(SHOP_NAME)}</div><div class="iv-sub">${SHOP_TAGLINE}</div><div class="iv-ad">Proprietor: ${esc(cfg.owner)}<br>Phone: ${esc(cfg.phone)}<br>UPI ID: ${esc(cfg.upi)}${SHOP_GSTIN?'<br>GSTIN: '+esc(SHOP_GSTIN):''}</div></div></div>
+   <div class="iv-ttl"><h1>INVOICE</h1><span class="iv-badge ${bd[0]}">${bd[1]}</span></div></div>
+  <div class="iv-bar"></div>
+  <div class="iv-meta"><div><span>Invoice no.</span><b>${esc(o.order_no||'-')}</b></div><div><span>Invoice date</span><b>${d.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'})}</b></div><div><span>Time</span><b>${d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</b></div><div><span>Payment mode</span><b>${cash?'Cash':'UPI'}</b></div><div><span>Service</span><b>${urg?'Urgent':'Standard'}</b></div></div>
+  <div class="iv-parties"><div class="iv-box"><h4>Billed to</h4><b>${esc(o.name||'-')}</b><div>Class / Roll no.: ${esc(o.class||'-')}</div><div>Phone: ${esc(o.phone||'-')}</div>${o.email?`<div>${esc(o.email)}</div>`:''}</div>
+   <div class="iv-box"><h4>Order summary</h4><b>${items.length} file${items.length>1?'s':''} · ${pages} page${pages>1?'s':''}</b>${o.note?`<div>Message: ${esc(String(o.note).replace(/^⚡ URGENT – /,''))}</div>`:'<div>No message</div>'}</div></div>
+  <div class="iv-tw"><table class="iv-t"><thead><tr><th style="width:36px">#</th><th>Description</th><th>Quantity</th><th class="r">Rate</th><th class="r">Amount</th></tr></thead><tbody>${rows}</tbody></table></div>
+  <div class="iv-sum"><div class="iv-words"><span class="iv-lb">Amount in words</span><b>${amtWords(o.amount)}</b></div>
+   <table class="iv-tot"><tr><td>Subtotal</td><td class="r">${rs(sub)}</td></tr>${fee>0.001?`<tr><td>${urg?'Urgent printing charge':'Other charges'}</td><td class="r">${rs(fee)}</td></tr>`:''}<tr class="g"><td>Total</td><td class="r">${rs(o.amount)}</td></tr>
+   <tr><td>${paid?'Amount paid':'Balance due'}</td><td class="r"><b>${paid?rs(o.paid_amount!=null?o.paid_amount:o.amount):rs(o.amount)}</b></td></tr></table></div>
+  <div class="iv-ft"><div class="iv-box"><h4>Payment details</h4><div><b>${cash?'Cash':'UPI'}</b> · ${paid?'Received':'Not received yet'}</div>${paid&&o.paid_at?`<div class="iv-sm">${new Date(o.paid_at).toLocaleString()}</div>`:''}<div>Pay to: ${esc(cfg.owner)}</div><div>UPI ID: ${esc(cfg.upi)}</div>${!paid&&!cash?`<div style="margin-top:6px"><span class="iv-lb">Scan to pay ${rs(o.amount)}</span><div class="invqr" data-am="${+o.amount}" data-no="${esc(o.order_no||'')}"></div></div>`:''}</div>
+   <div class="iv-box"><h4>Barcodes</h4>${o.order_no?`<span class="iv-lb">Order barcode</span><div class="bcw"><svg class="bc" data-code="${esc(o.order_no)}"></svg></div>`:''}${!paid&&o.order_no?`<span class="iv-lb">Payment barcode · amount locked ${rs(o.amount)}</span><div class="bcw"><svg class="bc" data-code="${esc(lockCode(o.order_no,o.amount))}"></svg></div>`:''}</div>
+   <div class="iv-box"><h4>Terms</h4><ol><li>Please check your prints at the counter before leaving.</li><li>Printed material cannot be returned or exchanged.</li><li>Any balance due must be paid when you collect your prints.</li></ol></div></div>
+  <div class="iv-sig"><div class="iv-sm">This is a computer-generated invoice.</div><div><i>For ${esc(SHOP_NAME)} · Authorised signatory</i></div></div>
+  <div class="iv-end">Thank you for your business · ${esc(SHOP_NAME)} · ${esc(cfg.phone)}</div></div>`};
+</script>
 </body></html>
