@@ -1683,4 +1683,58 @@ async function drawTotals(){
 const _laTot=loadAdmin;
 loadAdmin=async function(){await _laTot.apply(this,arguments);drawTotals()};
 </script>
+<!-- PH-URGENT: urgent printing (extra charge) -->
+<style>
+.urg{background:#ffedd5;color:#c2410c;font-weight:800}
+.ot tr.r.urgent{background:#fff7ed;box-shadow:inset 3px 0 0 #f97316}
+</style>
+<script>
+const URGENT_FEE=10;                       /* ₹ extra for urgent printing – change here */
+const URG_TAG='⚡ URGENT – ';
+let urgent=false;
+const isUrgent=o=>String(o&&o.note||'').startsWith('⚡ URGENT');
+
+/* student: switch + extra charge in the bill and total */
+const _svU=studentView;
+studentView=function(){urgent=false;_svU.apply(this,arguments);
+  const bill=$('#bill');
+  if(bill)bill.insertAdjacentHTML('beforebegin',`<div class="sw" style="margin:10px 0"><label><input type="checkbox" id="urg" onchange="urgent=this.checked;upCart()"><span class="tg"></span><span>⚡ <b>Urgent</b> – print within 15 minutes (+${rs(URGENT_FEE)})</span></label></div>`)};
+const _ucU=upCart;
+upCart=function(){_ucU.apply(this,arguments);
+  if(!urgent||!cart.length)return;
+  tot+=URGENT_FEE;
+  const b=document.querySelector('#bill .bill');
+  if(b)b.insertAdjacentHTML('beforeend',`<div class="bkr"><span class="bl">⚡ Urgent printing</span><b class="ba">${rs(URGENT_FEE)}</b></div>`);
+  const t=$('#tot');if(t)t.textContent=`Total: ${rs(tot)}  (${cart.length} file${cart.length>1?'s':''} + urgent)`;
+  payUI()};
+const _poU=placeOrder;
+placeOrder=function(){const n=$('#note');
+  if(n){n.value=n.value.replace(/^⚡ URGENT – /,'');if(urgent)n.value=URG_TAG+n.value}
+  return _poU.apply(this,arguments)};
+const _thU=thanks;
+thanks=function(o){_thU(o);
+  if(!isUrgent(o))return;
+  const rows=[...document.querySelectorAll('#rcpt table tr')],tr=rows.find(r=>/^\s*Total/.test(r.textContent));
+  if(tr)tr.insertAdjacentHTML('beforebegin',`<tr><td>⚡ Urgent printing</td><td style="text-align:right">${rs(URGENT_FEE)}</td></tr>`)};
+const _moU=myOrders;
+myOrders=async function(){await _moU.apply(this,arguments);
+  document.querySelectorAll('#mine .oc').forEach((c,i)=>{const o=MYO[i],h=c.querySelector('.oh');
+    if(o&&isUrgent(o)&&h&&!h.querySelector('.urg'))h.insertAdjacentHTML('beforeend','<span class="tag urg">⚡ Urgent</span>')})};
+
+/* admin: urgent orders first, marked, with an alert for new ones */
+const _roU=renderOrders;
+renderOrders=function(){
+  ADM.sort((a,b)=>(isUrgent(b)&&b.status!=='done')-(isUrgent(a)&&a.status!=='done'));
+  _roU();
+  document.querySelectorAll('#tb tr.r').forEach(tr=>{
+    const bEl=tr.querySelector('td[data-l="Order"] b'),o=ADM.find(x=>x.order_no===(bEl&&bEl.textContent.trim()));
+    if(!o||!isUrgent(o))return;
+    if(o.status!=='done')tr.classList.add('urgent');
+    bEl.insertAdjacentHTML('afterend',' <span class="tag urg">⚡ URGENT</span>')})};
+let _uw=null;
+function urgWatch(){if(_uw||!user||!db)return;
+  _uw=db.channel('urgent').on('postgres_changes',{event:'INSERT',schema:'public',table:'orders'},p=>{const n=p.new||{};
+    if(user&&isAdmin(user)&&isUrgent(n))toast(`⚡ URGENT order ${n.order_no||''} · ${rs(n.amount)} – print first!`)}).subscribe()}
+const _rU=route;route=function(){_rU();urgWatch()};
+</script>
 </body></html>
