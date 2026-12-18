@@ -1663,4 +1663,24 @@ adminView=function(){const r=_avWalk.apply(this,arguments);const sd=document.que
   if(atab==='walkin'){const ac=document.querySelector('.ac');if(ac){ac.innerHTML=walkBody();$('#wDate').value=todayStr();loadWalk()}}
   return r};
 </script>
+<!-- PH-TOTALS: all-time totals in the admin panel -->
+<script>
+async function drawTotals(){
+  const st=$('#st');if(!st||!isAdmin(user))return;
+  const sum=a=>a.reduce((s,x)=>s+(+x||0),0),got=o=>o.pay_status==='paid'?(o.paid_amount!=null?+o.paid_amount:+o.amount):0;
+  const total=sum(ADM.map(o=>o.amount)),recv=sum(ADM.map(got)),pend=total-recv;
+  const cashR=sum(ADM.filter(o=>o.pay_method==='Cash').map(got)),upiR=recv-cashR;
+  const card=(l,v,sub,c)=>`<div class="sk" style="border-top:4px solid ${c}"><small>${l}</small><div class="v"><b>${v}</b></div><small>${sub}</small></div>`;
+  let w=null;try{const {data,error}=await db.from('manual_entries').select('amount,paid');if(!error)w=data||[]}catch(e){}
+  let h=card('📦 All orders total',rs(total),ADM.length+' order'+(ADM.length===1?'':'s')+' · '+sum(ADM.map(o=>o.total_pages))+' pages','#2563eb')
+    +card('✅ Amount received',rs(recv),'💵 Cash '+rs(cashR)+' · 📱 UPI '+rs(upiR),'#16a34a')
+    +card('⏳ Still to receive',rs(pend),ADM.filter(o=>o.pay_status!=='paid').length+' unpaid order(s)','#f59e0b');
+  if(w){const wt=sum(w.map(x=>x.amount)),wr=sum(w.filter(x=>x.paid).map(x=>x.amount));
+    h+=card('👥 Walk-ins total',rs(wt),'Received '+rs(wr)+' · '+w.length+' people','#7c3aed')
+     +card('💰 Grand total received',rs(recv+wr),'Orders + walk-ins · Total billed '+rs(total+wt),'#4f46e5')}
+  let box=$('#allT');if(!box){box=document.createElement('div');box.id='allT';box.className='sc4';st.before(box)}
+  box.innerHTML=h}
+const _laTot=loadAdmin;
+loadAdmin=async function(){await _laTot.apply(this,arguments);drawTotals()};
+</script>
 </body></html>
