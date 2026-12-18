@@ -1987,19 +1987,10 @@ invoiceHtml=function(o){
   .inv{margin:0!important}
 }
 </style>
-<script>
-function fitInvoice(el){
-  const W=718,H=1020;let z=1;
-  el.classList.add('cp');el.style.zoom='';el.style.width=W+'px';
-  for(let i=0;i<5;i++){
-    el.style.zoom='';el.style.width=(W/z).toFixed(1)+'px';
-    const h=el.offsetHeight,zn=Math.min(1,H/h);
-    if(Math.abs(zn-z)<0.005){z=zn;break}
-    z=zn}
-  el.style.width=(W/z).toFixed(1)+'px';
-  if(z<1)el.style.zoom=z.toFixed(3);
-}
-addEventListener('beforeprint',()=>document.querySelectorAll('.inv').forEach(fitInvoice));
-addEventListener('afterprint',()=>document.querySelectorAll('.inv').forEach(el=>{el.classList.remove('cp');el.style.zoom='';el.style.width=''}));
-</script>
+
+<style>
+.inv.cp .bcc{display:none}
+.inv.cp .iv-ft{grid-template-columns:1fr 1fr 1fr}
+.inv.cp .bcw svg{height:34px!important}
+</style>
 </body></html>
