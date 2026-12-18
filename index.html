@@ -1811,4 +1811,44 @@ renderOrders=function(){_roI();
   const a=document.querySelector('#tb tr.dt .oa');
   if(a&&openId)a.insertAdjacentHTML('beforeend',`<button class="btn sm ghost" onclick="showBill('${esc(openId)}')">🧾 Invoice</button>`)};
 </script>
+<!-- PH-DESIGN3: admin bulk bills + student order tracker -->
+<style>
+.oc{border:1px solid #e0e7ff;border-left:5px solid #7c3aed;box-shadow:0 6px 18px rgba(79,70,229,.08)}
+.trk{display:flex;margin:12px 0 6px}
+.trk div{flex:1;text-align:center;position:relative;font-size:12px;font-weight:700;color:#9ca3af}
+.trk i{display:block;width:26px;height:26px;border-radius:50%;background:#e5e7eb;color:#fff;margin:0 auto 4px;line-height:26px;font-style:normal;position:relative;z-index:1}
+.trk div:not(:last-child)::after{content:"";position:absolute;top:12px;left:calc(50% + 15px);right:calc(-50% + 15px);height:3px;background:#e5e7eb}
+.trk .on{color:#16a34a}.trk .on i{background:#16a34a}.trk .on.nx::after{background:#16a34a}
+@media print{.inv-pg{break-after:page}.inv-pg:last-child{break-after:auto}}
+.inv-pg{margin-bottom:16px}
+</style>
+<script>
+/* Admin: print many bills at once (one per page) */
+function printBills(list){list=(list||[]).filter(Boolean);if(!list.length)return toast('Select order(s) first');
+  if(list.length>30)return toast('Select at most 30 orders at a time');
+  modal(`<h3>🧾 Bills (${list.length})</h3><div class="noprint" style="margin-bottom:10px"><button class="btn" onclick="doPrint()">🖨️ Print / Save as PDF</button></div>${list.map(o=>`<div class="inv-pg">${invoiceHtml(safeOrder(o))}</div>`).join('')}`);
+  const m=$('#mdl .mb');if(m)m.classList.add('invm');invDraw()}
+const _roD=renderOrders;
+renderOrders=function(){_roD();
+  const tl=[...document.querySelectorAll('.tools .btn')].find(b=>/printSlips\(curList/.test(b.getAttribute('onclick')||''));
+  if(tl&&!document.querySelector('.tools .pbills'))tl.insertAdjacentHTML('afterend','<button class="btn sm ghost pbills" onclick="printBills(curList.slice(0,30))">🧾 Print bills</button>');
+  const sb=document.querySelector('.selbar');
+  if(sb&&!sb.querySelector('.pbills2')){const b=[...sb.querySelectorAll('button')].find(x=>/printSlips\(ADM/.test(x.getAttribute('onclick')||''));
+    if(b)b.insertAdjacentHTML('afterend','<button class="pbills2" onclick="printBills(ADM.filter(o=>selS.has(o.id)))">🧾 Print bills</button>')}};
+/* Student: progress tracker on every order */
+const _moD=myOrders;
+myOrders=async function(){await _moD.apply(this,arguments);
+  document.querySelectorAll('#mine .oc').forEach((c,i)=>{const o=MYO[i],h=c.querySelector('.oh');if(!o||!h||c.querySelector('.trk'))return;
+    const paid=o.pay_status==='paid',cash=o.pay_method==='Cash',ready=o.status==='done',
+      st=[[true,'Order placed'],[paid,cash?'Cash received':'Payment received'],[ready,'Ready to collect']];
+    h.insertAdjacentHTML('afterend','<div class="trk">'+st.map((s,j)=>`<div class="${s[0]?'on':''}${s[0]&&st[j+1]&&st[j+1][0]?' nx':''}"><i>${s[0]?'✓':j+1}</i>${s[1]}</div>`).join('')+'</div>')})};
+</script>
+<!-- PH-INVPAYBC: payment barcode on invoices of unpaid orders -->
+<script>
+const _invBase=invoiceHtml;
+invoiceHtml=function(o){let h=_invBase(o);
+  if(o.pay_status==='paid'||!o.order_no)return h;
+  const blk=`<div class="bcw"><svg class="bc" data-code="${esc(o.order_no)}"></svg></div>`;
+  return h.replace(blk,`<div class="inv-l" style="margin-top:8px">Order barcode</div>${blk}<div class="inv-l" style="margin-top:8px">Payment barcode · amount locked ${rs(o.amount)}</div><div class="bcw"><svg class="bc" data-code="${esc(lockCode(o.order_no,o.amount))}"></svg></div>`)};
+</script>
 </body></html>
