@@ -1442,6 +1442,111 @@ main.wide{padding:0}
 @media(prefers-reduced-motion:reduce){.blob,#splash *{animation:none!important}}
 @media print{html,body{overflow:visible}.acct,.aacct,.sd{display:none!important}}
 </style>
+<!-- PH-ALLFILES -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+const OK_EXT='pdf png jpg jpeg webp gif bmp heic doc docx odt rtf txt xls xlsx ods csv ppt pptx odp'.split(' ');
+const ACCEPT=OK_EXT.map(e=>'.'+e).join(',');
+const extOf=n=>(String(n||'').split('.').pop()||'').toLowerCase();
+const isImg=n=>/^(png|jpe?g|webp|gif|bmp|heic)$/.test(extOf(n));
+
+/* Pages: PDF and images are exact. Word/PowerPoint use the count saved inside the file. 0 = ask the user. */
+async function countPages(file){
+  const x=extOf(file.name);
+  if(isImg(file.name))return 1;
+  try{
+    if(x==='pdf')return (await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise).numPages;
+    if((x==='docx'||x==='pptx')&&window.JSZip){
+      const z=await JSZip.loadAsync(file);
+      if(x==='pptx')return Object.keys(z.files).filter(p=>/^ppt\/slides\/slide\d+\.xml$/.test(p)).length;
+      const f=z.file('docProps/app.xml'),m=f&&/<Pages>(\d+)<\/Pages>/.exec(await f.async('string'));
+      return m?+m[1]:0;
+    }
+  }catch(e){}
+  return 0;
+}
+const newItem=o=>Object.assign({mode:'bw',sel:'all',pr:'',sb:'',co:'',du:'',dt:'',kc:1,kb:1,kd:1,copies:1,manual:!(extOf(o.name)==='pdf'||isImg(o.name))},o);
+
+addFiles=async function(fs){
+  for(const file of fs){
+    if(!OK_EXT.includes(extOf(file.name))){toast('This file type is not supported: '+file.name);continue}
+    const pages=await countPages(file);
+    if(extOf(file.name)==='pdf'&&!pages){toast('Cannot read '+file.name);continue}
+    cart.push(newItem({file,name:file.name,pages}));
+  }
+  drawCart();
+};
+
+addShop=function(id){
+  const f=SHOPF.find(x=>x.id===id);if(!f)return;
+  cart.push(newItem({url:f.url,name:f.name,pages:f.pages||(isImg(f.name)?1:0)}));
+  drawCart();toast('➕ Added – choose pages and print type below');
+  $('#cartc')?.scrollIntoView({behavior:'smooth'});
+};
+
+/* file badge + page-count box */
+const _drawCartAll=drawCart;
+drawCart=function(){
+  _drawCartAll();
+  document.querySelectorAll('#cart .item').forEach((el,i)=>{
+    const it=cart[i];if(!it)return;
+    el.querySelector('.pdfi').textContent=extOf(it.name).toUpperCase();
+    if(it.manual)el.querySelector('.ih').insertAdjacentHTML('afterend',
+      `<label>Number of pages in this file (please check)</label><input type="number" min="1" max="2000" value="${it.pages||''}" placeholder="e.g. 5" onchange="setPages(${i},this.value)">`);
+  });
+};
+function setPages(i,v){cart[i].pages=Math.min(2000,Math.max(0,parseInt(v)||0));drawCart()}
+
+const _placeAll=placeOrder;
+placeOrder=function(){
+  const m=cart.find(x=>!x.pages);
+  if(m)return toast('Enter the number of pages for '+m.name);
+  return _placeAll();
+};
+
+/* preview */
+const _prevAll=pdfPrev;
+pdfPrev=function(url,name){
+  if(extOf(name)==='pdf')return _prevAll(url,name);
+  const body=isImg(name)&&extOf(name)!=='heic'
+    ?`<img src="${esc(url)}" alt="${esc(name)}" style="max-width:100%;border-radius:8px">`
+    :'<p>Preview is not available for this file type. Download it to open.</p>';
+  modal(`<h3>👁️ ${esc(name)}</h3><div class="pvb">${body}</div><a class="btn sm" href="${esc(url)}" target="_blank" rel="noopener" download="${esc(name)}">⬇️ Download / Open</a>`);
+};
+
+/* shop library upload */
+addShopFiles=async function(){
+  const fs=Array.from($('#sfFile').files);
+  if(!fs.length)return toast('Choose file(s) first');
+  if(fs.some(f=>!OK_EXT.includes(extOf(f.name))))return toast('One of these file types is not supported');
+  const b=$('#sfBtn');b.disabled=true;upl('Uploading…');
+  try{
+    for(const f of fs){
+      const pages=await countPages(f)||null;
+      const path=`shop/f_${Date.now()}_${f.name.replace(/[^\w.]/g,'_')}`;
+      const u=await db.storage.from('pdfs').upload(path,f);if(u.error)throw u.error;
+      const url=db.storage.from('pdfs').getPublicUrl(path).data.publicUrl;
+      const row={name:f.name,descr:($('#sfNote').value||'').trim()||null,url,path,pages};
+      if(curF)row.folder_id=curF;
+      const {error}=await db.from('shop_files').insert(row);if(error)throw error;
+    }
+    uplOff();toast('✅ Added – students can see it now');$('#sfFile').value='';$('#sfNote').value='';loadShopAdmin();
+  }catch(e){uplOff();toast(fixErr(e))}finally{b.disabled=false}
+};
+
+/* let the file pickers accept the new types and update the wording */
+function allFilesUI(){
+  const f=$('#file');
+  if(f){f.accept=ACCEPT;
+    $('#drop b').textContent='Tap to choose files (PDF, photos, Word, Excel, PowerPoint)';
+    $('#drop').closest('.card').querySelector('h2').lastChild.textContent='Upload files'}
+  const s=$('#sfFile');
+  if(s){s.accept=ACCEPT;s.previousElementSibling.textContent='File(s)'}
+}
+const _svAll=studentView;studentView=function(){_svAll();allFilesUI()};
+const _avAll=adminView;adminView=function(){const r=_avAll.apply(this,arguments);allFilesUI();return r};
+allFilesUI();
+</script>
 <!-- PH-FIXES: paste this whole block just above </body>, after all your other scripts -->
 <script>
 /* 1. Realtime: a unique channel name each time, so reopening a screen
