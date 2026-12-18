@@ -1977,4 +1977,29 @@ invoiceHtml=function(o){
     .replace('<h4>Terms</h4>','<h4>How to collect</h4>')
     .replace(/<ol>[\s\S]*?<\/ol>/,`<ol><li>${o.pay_status==='paid'?'Your payment is received.':(o.pay_method==='Cash'?'Pay cash at the counter.':'Pay using the QR code.')}</li><li>Show your order barcode at the counter.</li><li>Check your prints before leaving.</li></ol>`)};
 </script>
+<!-- PH-ONEPAGE2: reliable single-page fit -->
+<style>
+@media print{
+  #mdl{padding:0!important;display:block!important}
+  .mb.invm{width:100%!important;max-width:none!important;padding:0!important;box-shadow:none}
+  main{padding:0!important;margin:0!important;max-width:none!important}
+  #rcpt{max-width:none!important;padding:0!important;margin:0!important;border:0!important;box-shadow:none!important;background:#fff!important}
+  .inv{margin:0!important}
+}
+</style>
+<script>
+function fitInvoice(el){
+  const W=718,H=1020;let z=1;
+  el.classList.add('cp');el.style.zoom='';el.style.width=W+'px';
+  for(let i=0;i<5;i++){
+    el.style.zoom='';el.style.width=(W/z).toFixed(1)+'px';
+    const h=el.offsetHeight,zn=Math.min(1,H/h);
+    if(Math.abs(zn-z)<0.005){z=zn;break}
+    z=zn}
+  el.style.width=(W/z).toFixed(1)+'px';
+  if(z<1)el.style.zoom=z.toFixed(3);
+}
+addEventListener('beforeprint',()=>document.querySelectorAll('.inv').forEach(fitInvoice));
+addEventListener('afterprint',()=>document.querySelectorAll('.inv').forEach(el=>{el.classList.remove('cp');el.style.zoom='';el.style.width=''}));
+</script>
 </body></html>
