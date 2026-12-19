@@ -2088,10 +2088,10 @@ function cfEff(f){
   return{sb:f.mode==='bw'?r:'',co:f.mode==='color'?r:'',du:f.mode==='duplex'?r:'',kb:k,kc:k,kd:k}}
 function cfCalc(f){
   const e=cfEff(f),tot=Math.max(1,+f.total||1),bad=[],B=parse(e.sb,tot,bad),C=parse(e.co,tot,bad),D=parse(e.du,tot,bad),L=[],nm=f.name,
-    cop=k=>k+' cop'+(k>1?'ies':'y');
-  if(C.size)L.push({d:`${nm} – Colour, ${C.size} pg × ${cop(e.kc)}`,q:C.size*e.kc,r:RATE.color});
-  if(B.size)L.push({d:`${nm} – B&W single side, ${B.size} pg × ${cop(e.kb)}`,q:B.size*e.kb,r:RATE.bw});
-  if(D.size){const sh=Math.ceil(D.size/2);L.push({d:`${nm} – B&W both sides, ${D.size} pg (${sh} sheet${sh>1?'s':''}) × ${cop(e.kd)}`,q:sh*e.kd,r:RATE.duplex})}
+    cop=k=>k+' cop'+(k>1?'ies':'y'),pl=t=>{t=String(t||'').trim().toLowerCase();return !t||t==='all'?'all pages':'pages '+t};
+  if(C.size)L.push({d:`${nm} – Colour (${pl(e.co)}), ${C.size} pg × ${cop(e.kc)}`,q:C.size*e.kc,r:RATE.color});
+  if(B.size)L.push({d:`${nm} – B&W single side (${pl(e.sb)}), ${B.size} pg × ${cop(e.kb)}`,q:B.size*e.kb,r:RATE.bw});
+  if(D.size){const sh=Math.ceil(D.size/2);L.push({d:`${nm} – B&W both sides (${pl(e.du)}), ${D.size} pg (${sh} sheet${sh>1?'s':''}) × ${cop(e.kd)}`,q:sh*e.kd,r:RATE.duplex})}
   return{L,e,b:B.size,c:C.size,d:D.size,bad:[...new Set(bad)].sort((x,y)=>x-y),ov:B.size+C.size+D.size-new Set([...B,...C,...D]).size,amt:L.reduce((s,x)=>s+x.q*x.r,0)}}
 const cfItems=()=>CF.flatMap(f=>cfCalc(f).L.map(x=>({d:x.d,q:x.q,r:x.r})));
 async function cbFiles(inp){
