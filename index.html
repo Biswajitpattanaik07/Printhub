@@ -512,7 +512,7 @@ function studentView(){
    <div class="pay"><label><input type="radio" name="pm" value="UPI" checked onchange="payUI()">📱 UPI / Scan QR</label><label><input type="radio" name="pm" value="Cash" onchange="payUI()">💵 Cash at shop</label></div><br>
    <div id="upi" style="text-align:center"><div id="qr"></div><p>UPI ID: <b>${esc(cfg.upi)}</b><br><small>Scan &amp; pay, then place order.</small></p></div>
    <button class="btn" id="go" style="width:100%" onclick="placeOrder()">✅ Place order</button></div>
-  <div class="card"><h2>🧾 My orders</h2><div id="mine">Loading…</div></div>`;
+  <div class="card"><h2>Your Orders</h2><div id="mine">Loading…</div></div>`;
   const f=$('#file'),d=$('#drop');f.onchange=()=>{const arr=Array.from(f.files);f.value='';addFiles(arr)};
   d.ondragover=e=>{e.preventDefault();d.classList.add('on')};d.ondragleave=()=>d.classList.remove('on');
   d.ondrop=e=>{e.preventDefault();d.classList.remove('on');addFiles(Array.from(e.dataTransfer.files))};
@@ -2368,26 +2368,26 @@ function o2Hero(o){
 .k5{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin:14px 0 8px}
 .k{position:relative;text-align:center;padding:14px 6px 10px;border-radius:18px;background:#fff;border:1.5px dashed #dbe3ff;animation:o2in .5s var(--e) both}
 .k:nth-child(2){animation-delay:.08s}.k:nth-child(3){animation-delay:.16s}.k:nth-child(4){animation-delay:.24s}.k:nth-child(5){animation-delay:.32s}
-.k.sd{border:1.5px solid transparent;background:linear-gradient(#fff,#fff) padding-box,var(--g) border-box;box-shadow:0 8px 20px -10px var(--c)}
-.k.sn{border:1.5px solid transparent;background:linear-gradient(#fff,#fff) padding-box,var(--g) border-box;animation:o2in .5s var(--e) both,o2glow 2s ease-in-out infinite}
+.k.kdone{border:1.5px solid transparent;background:linear-gradient(#fff,#fff) padding-box,var(--g) border-box;box-shadow:0 8px 20px -10px var(--c)}
+.k.know{border:1.5px solid transparent;background:linear-gradient(#fff,#fff) padding-box,var(--g) border-box;animation:o2in .5s var(--e) both,o2glow 2s ease-in-out infinite}
 @keyframes o2glow{0%,100%{box-shadow:0 0 0 0 transparent,0 10px 24px -10px var(--c)}50%{box-shadow:0 0 0 6px rgba(124,58,237,.12),0 14px 28px -8px var(--c)}}
 .ki{width:56px;height:56px;border-radius:18px;margin:0 auto 8px;display:flex;align-items:center;justify-content:center;font-size:26px;background:#eef2ff;position:relative}
-.k.sw .ki{filter:grayscale(1);opacity:.5}
-.k.sd .ki,.k.sn .ki{background:var(--g);box-shadow:0 10px 20px -6px var(--c)}
+.k.kwait .ki{filter:grayscale(1);opacity:.5}
+.k.kdone .ki,.k.know .ki{background:var(--g);box-shadow:0 10px 20px -6px var(--c)}
 .ig{display:inline-block}
-.k.sn .ig{animation:o2wig 1.6s ease-in-out infinite}
+.k.know .ig{animation:o2wig 1.6s ease-in-out infinite}
 @keyframes o2wig{0%,100%{transform:rotate(-10deg) scale(1)}50%{transform:rotate(10deg) scale(1.18)}}
-.k.sn .ki::before{content:"";position:absolute;inset:-5px;border-radius:22px;border:2px solid var(--c);opacity:.5;animation:o2ping 1.8s ease-out infinite}
+.k.know .ki::before{content:"";position:absolute;inset:-5px;border-radius:22px;border:2px solid var(--c);opacity:.5;animation:o2ping 1.8s ease-out infinite}
 @keyframes o2ping{0%{transform:scale(.9);opacity:.7}100%{transform:scale(1.25);opacity:0}}
 .ck{display:none;position:absolute;right:-7px;top:-7px;width:22px;height:22px;border-radius:50%;background:#16a34a;color:#fff;font-size:12px;font-weight:800;align-items:center;justify-content:center;border:2px solid #fff;animation:pop .5s var(--e) both}
-.k.sd .ck{display:flex}
+.k.kdone .ck{display:flex}
 .kt{font-size:13px;font-weight:800;color:var(--ink);line-height:1.2}
-.k.sw .kt{color:#9ca3af}
+.k.kwait .kt{color:#9ca3af}
 .ks{font-size:11px;color:var(--mut);margin-top:3px;line-height:1.3}
 .kn{display:inline-block;margin-top:6px;font-size:10px;font-weight:800;letter-spacing:.6px;color:#fff;background:var(--g);padding:2px 9px;border-radius:20px;animation:o2blink 1.4s ease-in-out infinite}
 @keyframes o2blink{50%{opacity:.55}}
 .k:not(:last-child)::after{content:"";position:absolute;top:41px;right:-15px;width:14px;height:4px;border-radius:3px;background:#e5e7eb}
-.k.sd:not(:last-child)::after{background:linear-gradient(90deg,var(--c),#16a34a);background-size:200% 100%;animation:o2flow 1.4s linear infinite}
+.k.kdone:not(:last-child)::after{background:linear-gradient(90deg,var(--c),#16a34a);background-size:200% 100%;animation:o2flow 1.4s linear infinite}
 @keyframes o2flow{to{background-position:-200% 0}}
 @media(max-width:700px){
   .k5{grid-template-columns:1fr;gap:12px}
@@ -2409,6 +2409,96 @@ o2Timeline=function(o){
     [done,'✅','Print completed',done?fmt(o.done_at):(started?'Printing…':'Waiting'),'#16a34a','#4ade80'],
     [paid,'💰',cash?'Cash received':'Payment received',paid?[fmt(o.paid_at),rs(o.paid_amount!=null?o.paid_amount:o.amount)].filter(Boolean).join(' · '):(cash?'Pay '+rs(o.amount)+' at counter':'Pay '+rs(o.amount)+' by QR'),'#ec4899','#f472b6']];
   let now=-1;S.forEach((s,i)=>{if(!s[0]&&now<0)now=i});
-  return `<div class="k5">${S.map((s,i)=>`<div class="k ${s[0]?'sd':i===now?'sn':'sw'}" style="--c:${s[4]};--g:linear-gradient(135deg,${s[4]},${s[5]})"><div class="ki"><span class="ig">${s[1]}</span><b class="ck">✓</b></div><div class="kt">${s[2]}</div><div class="ks">${esc(s[3])}</div>${!s[0]&&i===now?'<span class="kn">IN PROGRESS</span>':''}</div>`).join('')}</div>`};
+  return `<div class="k5">${S.map((s,i)=>`<div class="k ${s[0]?'kdone':i===now?'know':'kwait'}" style="--c:${s[4]};--g:linear-gradient(135deg,${s[4]},${s[5]})"><div class="ki"><span class="ig">${s[1]}</span><b class="ck">✓</b></div><div class="kt">${s[2]}</div><div class="ks">${esc(s[3])}</div>${!s[0]&&i===now?'<span class="kn">IN PROGRESS</span>':''}</div>`).join('')}</div>`};
+</script>
+<!-- PH-AMAZON: Amazon-style "Your Orders" -->
+<style>
+.az,.az *{box-sizing:border-box}
+.az{border:1px solid #D5D9D9;border-radius:10px;background:#fff;margin-bottom:16px;overflow:hidden;color:#0F1111;font-size:14px;line-height:1.4;text-align:left;animation:up .5s var(--e) both}
+.azh{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start;background:#F0F2F2;border-bottom:1px solid #D5D9D9;padding:12px 18px;font-size:12px;color:#565959}
+.azh span{display:block;text-transform:uppercase;letter-spacing:.2px}.azh b{display:block;font-size:14px;color:#0F1111;font-weight:400;margin-top:2px}
+.azh .azr{margin-left:auto;text-align:right}.azl{margin-top:2px;font-size:13px;color:#565959}.azl i{font-style:normal;margin:0 6px;color:#D5D9D9}
+.az a{color:#007185;font-weight:400;cursor:pointer;text-decoration:none}.az a:hover{color:#C7511F;text-decoration:underline}
+.azb{display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:20px;padding:16px 18px}
+.azm h3{margin:0 0 2px;font-size:19px;font-weight:700}
+.azm p{margin:0 0 6px;color:#565959;font-size:14px}
+.azw{color:#C40000;font-size:13px;margin:0 0 6px}
+.azbar{margin:12px 0 4px}
+.azt1{height:8px;border-radius:6px;background:#E7E7E7;overflow:hidden}
+.azt1 i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#007600,#2AA02A);transition:width 1.2s var(--e);animation:azgrow 1.2s var(--e) both}
+@keyframes azgrow{from{width:0}}
+.azlb{display:grid;grid-template-columns:repeat(5,1fr);margin-top:8px;font-size:12px;color:#8A8F8F}
+.azlb span{text-align:center}.azlb span:first-child{text-align:left}.azlb span:last-child{text-align:right}
+.azlb .d{color:#007600;font-weight:700}.azlb .n{color:#0F1111;font-weight:700}
+.azf{margin-top:14px}
+.azfr{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid #E7E7E7}
+.azth{flex:none;width:56px;height:64px;border:1px solid #D5D9D9;border-radius:8px;background:#F7F8F8;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;color:#C40000}
+.azfi{flex:1;min-width:0}.azfi a{font-weight:500;display:block;overflow-wrap:anywhere}.azfi small{display:block;color:#565959;font-size:12.5px}
+.azfp{flex:none;font-weight:700}
+.azrd{color:#007600;font-weight:700;font-size:12px}
+.aza{display:flex;flex-direction:column;gap:8px}
+.aza button{width:100%;border-radius:8px;padding:8px 12px;font-size:13.5px;cursor:pointer;font-family:inherit;color:#0F1111;transition:.15s}
+.azb1{background:#FFD814;border:1px solid #FCD200}.azb1:hover{background:#F7CA00}
+.azb3{background:#FFA41C;border:1px solid #FF8F00}.azb3:hover{background:#FA8900}
+.azb2{background:#fff;border:1px solid #D5D9D9}.azb2:hover{background:#F7FAFA}
+.aztop{display:flex;gap:14px;flex-wrap:wrap;align-items:center;justify-content:space-between;border-bottom:1px solid #D5D9D9;margin-bottom:10px}
+.azt{display:flex;gap:4px;flex-wrap:wrap}
+.azt button{border:0;background:none;padding:10px 12px;font-size:14px;color:#0F1111;cursor:pointer;border-bottom:3px solid transparent;font-family:inherit;margin-bottom:-1px}
+.azt button:hover{color:#C7511F}.azt button.on{font-weight:700;border-bottom-color:#E47911}
+.aztop input{width:min(260px,100%);margin:0 0 6px;padding:8px 12px;font-size:14px;border:1px solid #888C8C;border-radius:8px}
+.azc{margin:0 0 12px;color:#565959}.azc b{color:#0F1111}
+.aze{text-align:center;color:#565959;padding:30px 10px}
+.azev{padding:2px 0}.azev h5{margin:12px 0 4px;font-size:14px}.azev div{display:flex;gap:16px;padding:6px 0 6px 14px;border-left:3px solid #D5D9D9;margin-left:4px}
+.azev div b{flex:0 0 72px;font-weight:400;color:#565959;font-size:13px}.azev div span{flex:1}.azev div small{display:block;color:#565959}
+@media(max-width:760px){.azb{grid-template-columns:1fr}.aza{flex-direction:row;flex-wrap:wrap}.aza button{width:auto;flex:1 1 140px}.azh{gap:16px}.azh .azr{margin-left:0;text-align:left}.azlb{font-size:11px}}
+</style>
+<script>
+let azF='all',azQ='';
+function azSt(o){const done=o.status==='done',started=!!(o.started_at||done);return{done,started,viewed:!!(o.viewed_at||started),paid:o.pay_status==='paid',cash:o.pay_method==='Cash'}}
+function azHead(o){const s=azSt(o),mins=o.started_at?Math.max(0,Math.round((Date.now()-new Date(o.started_at))/60000)):null;
+  if(s.done)return['Ready to collect','#007600','Show your barcode at the counter to collect your prints.'];
+  if(s.started)return['Printing in progress','#0F1111',mins==null?'The shop is printing your order.':mins<1?'Printing started just now.':'Printing started '+(mins<60?mins+' min':Math.floor(mins/60)+' h')+' ago.'];
+  if(s.viewed)return['Order received by the shop','#0F1111','Printing will start soon.'];
+  return['Order placed','#0F1111','Waiting for the shop to open your order.']}
+function azBar(o,big){const s=azSt(o),F=[true,s.viewed,s.started,s.done,s.paid],L=['Ordered','Viewed','Printing','Ready',s.cash?'Cash received':'Paid'];
+  let c=0;while(c<5&&F[c])c++;const pct=c>=5?100:Math.max(0,(c-1)+.5)/4*100;
+  return `<div class="azbar"><div class="azt1" ${big?'style="height:10px"':''}><i style="width:${pct}%"></i></div><div class="azlb">${L.map((l,i)=>`<span class="${F[i]?'d':i===c?'n':''}">${F[i]?'✓ ':''}${esc(l)}</span>`).join('')}</div></div>`}
+function azCard(o){
+  const s=azSt(o),h=azHead(o),id=esc(o.id),d=new Date(o.created_at),fs=fileOf(o),urg=isUrgent(o),unpaidUpi=!s.paid&&!s.cash;
+  return `<div class="az"><div class="azh"><div><span>Order placed</span><b>${d.toLocaleDateString(undefined,{day:'numeric',month:'long',year:'numeric'})}</b></div><div><span>Total</span><b>${rs(o.amount)}</b></div><div><span>Payment</span><b>${s.cash?'Cash':'UPI'} · ${s.paid?'Paid':'Not paid'}</b></div>
+   <div class="azr"><span>Order # ${esc(o.order_no||'—')}</span><div class="azl"><a onclick="azTrack('${id}')">Track order</a><i>|</i><a onclick="showBill('${id}')">View invoice</a></div></div></div>
+  <div class="azb"><div class="azm"><h3 style="color:${h[1]}">${h[0]}${urg?' <span class="tag urg">⚡ Urgent</span>':''}</h3><p>${h[2]}</p>
+   ${!s.paid?`<div class="azw">${s.cash?'Please pay '+rs(o.amount)+' cash at the counter.':'Payment pending – pay '+rs(o.amount)+' to complete your order.'}</div>`:''}
+   ${azBar(o)}
+   <div class="azf">${fs.map((x,j)=>`<div class="azfr"><div class="azth">${esc(extOf(x.name).toUpperCase()||'FILE')}</div><div class="azfi"><a onclick="prevOrd('${id}',${j})">${esc(x.name)}</a><small>${[(+x.pages||0)+' pg'+(x.pr?' ('+esc(x.pr)+')':''),MODE_LBL[x.mode],copyLbl(x)].filter(Boolean).join(' · ')}</small>${x.dt?`<small>Note: ${esc(x.dt)}</small>`:''}${fileDone(o,x)?'<span class="azrd">✓ Ready</span>':''}</div><div class="azfp">${x.amt!=null?rs(x.amt):''}</div></div>`).join('')}</div></div>
+   <div class="aza"><button class="azb1" onclick="azTrack('${id}')">Track order</button>${unpaidUpi?`<button class="azb3" onclick="payPrev('${id}')">Pay ${rs(o.amount)} now</button>`:''}<button class="azb2" onclick="showBill('${id}')">View invoice</button><button class="azb2" onclick="barPrev('${id}')">Show barcode</button><button class="azb2" onclick="azAgain('${id}')">Print again</button></div></div></div>`}
+function azTrack(id){const o=MYO.find(x=>x.id===id);if(!o)return;const s=azSt(o),h=azHead(o),
+  fm=t=>t?new Date(t):null,E=[[fm(o.created_at),'Order placed','Your order was received by '+SHOP_NAME+'.']];
+  if(s.viewed)E.push([fm(o.viewed_at),'Shop opened your order','']);
+  if(s.started)E.push([fm(o.started_at),'Printing started','']);
+  if(s.done)E.push([fm(o.done_at),'Printing completed','Ready to collect at the counter.']);
+  if(s.paid)E.push([fm(o.paid_at),s.cash?'Cash received':'Payment received',rs(o.paid_amount!=null?o.paid_amount:o.amount)]);
+  const ord=E.map((e,i)=>({e,i,t:e[0]?+e[0]:null})).sort((a,b)=>(a.t!=null&&b.t!=null)?b.t-a.t:b.i-a.i).map(x=>x.e),days=[];
+  ord.forEach(e=>{const k=e[0]?e[0].toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'}):'Earlier';let g=days.find(x=>x[0]===k);if(!g)days.push(g=[k,[]]);g[1].push(e)});
+  modal(`<div style="text-align:left"><h3 style="margin:0 40px 2px 0;font-size:20px">Track order</h3><div style="color:#565959;font-size:13px;margin-bottom:10px">Order # ${esc(o.order_no||'—')} · ${rs(o.amount)}</div>
+   <div class="az" style="border:0;animation:none"><div class="azm"><h3 style="color:${h[1]}">${h[0]}</h3><p>${h[2]}</p>${azBar(o,1)}</div></div>
+   <div class="azev"><b style="font-size:15px">Tracking history</b>${days.map(g=>`<h5>${esc(g[0])}</h5>${g[1].map(e=>`<div><b>${e[0]?e[0].toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):''}</b><span>${esc(e[1])}${e[2]?`<small>${esc(e[2])}</small>`:''}</span></div>`).join('')}`).join('')}</div></div>`)}
+function azAgain(id){const o=MYO.find(x=>x.id===id);if(!o)return;let n=0;
+  fileOf(o).forEach(x=>{if(!/^https:\/\//i.test(x.url||''))return;
+    cart.push(newItem({url:x.url,name:x.name,pages:x.tp||x.pages,mode:x.mode||'bw',sel:x.pr?'range':'all',pr:x.pr||'',sb:x.sb||'',co:x.co||'',du:x.du||'',kc:x.kc||1,kb:x.kb||1,kd:x.kd||1,copies:x.copies||1}));n++});
+  if(!n)return toast('These files are no longer available. Please upload them again.');
+  drawCart();toast('🔁 Added to your cart – check the settings below');$('#cartc')?.scrollIntoView({behavior:'smooth'})}
+function azRender(){const el=$('#mine');if(!el)return;
+  const q=azQ.trim().toLowerCase(),R=o=>o.status==='done',U=o=>o.pay_status!=='paid',
+    cnt={all:MYO.length,open:MYO.filter(o=>!R(o)).length,unpaid:MYO.filter(U).length,ready:MYO.filter(R).length},
+    L=MYO.filter(o=>(azF==='all'||(azF==='open'&&!R(o))||(azF==='unpaid'&&U(o))||(azF==='ready'&&R(o)))&&(!q||((o.order_no||'')+' '+fileOf(o).map(x=>x.name).join(' ')).toLowerCase().includes(q)));
+  el.innerHTML=`<div class="aztop"><div class="azt">${[['all','Orders'],['open','In progress'],['unpaid','Not paid yet'],['ready','Ready to collect']].map(([k,l])=>`<button class="${azF===k?'on':''}" onclick="azF='${k}';azRender()">${l} (${cnt[k]})</button>`).join('')}</div><input id="azQ" placeholder="Search by order # or file name" value="${esc(azQ)}" oninput="azQ=this.value;azRender()"></div>
+  <div class="azc"><b>${L.length}</b> order${L.length===1?'':'s'}</div>${L.length?L.map(azCard).join(''):'<div class="aze"><b>No orders here</b><br>Upload a file above to place an order.</div>'}`;
+  if(q){const i=$('#azQ');if(i){i.focus();i.setSelectionRange(q.length,q.length)}}}
+myOrders=async function(){
+  const {data,error}=await db.from('orders').select('*').eq('user_id',user.id).order('created_at',{ascending:false});
+  const el=$('#mine');if(!el)return;
+  if(error)return el.innerHTML='Could not load orders: '+esc(niceErr(error));
+  MYO=data||[];MYO.forEach(safeOrder);regLocks(MYO);azRender()};
 </script>
 </body></html>
