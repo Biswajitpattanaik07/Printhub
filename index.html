@@ -2068,58 +2068,65 @@ const _sgCb=customBillHtml;
 customBillHtml=function(b){const old=`<div><i>For ${esc(SHOP_NAME)} · Authorised signatory</i></div>`;
   return _sgCb(b).replace(old,signBlock(b.date))};
 </script>
-<!-- PH-CBFILES: files in the custom bill – pick one print type for the whole file, or Custom per page -->
+<!-- PH-CBFILES: files in the custom bill – each file can have several parts (type + pages + copies) -->
 <style>
 .cbf2{border:2px solid #e0e7ff;border-radius:14px;padding:10px 12px;margin-bottom:12px;background:#fff}
 .cbf2 .h{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
 .cbf2 .h input{margin:0;width:80px;padding:8px 10px;font-size:14px}
 .cbf2 .nm{flex:1 1 220px;min-width:0;font-weight:700}
-.cbf2 .cc{margin:0 0 8px;width:90px}
 .cbf2 .ft2{font-weight:800;color:var(--p)}
-.cbf2 .qk{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
-.cbf2 .qk>div{flex:1 1 180px}.cbf2 .qk input{margin-bottom:6px}
+.cbp{display:flex;gap:8px;flex-wrap:wrap;align-items:end;padding:8px;margin-bottom:6px;border:1px solid #e0e7ff;border-left:5px solid #a5b4fc;border-radius:12px;background:#f8faff}
+.cbp.pb{border-left-color:#2563eb}.cbp.pc{border-left-color:#7c3aed}.cbp.pd{border-left-color:#a78bfa}
+.cbp>div{display:flex;flex-direction:column}
+.cbp select,.cbp input{margin:0;padding:9px 10px;font-size:14px;width:auto}
+.cbp .t{flex:0 0 170px}.cbp .t select{width:100%}.cbp .g{flex:1 1 170px}.cbp .g input{width:100%}.cbp .k{flex:0 0 84px}.cbp .k input{width:100%}
+.cbp .a{flex:1 1 150px;color:var(--p);font-weight:700;font-size:13px;padding-bottom:10px}
 </style>
 <script>
 let CF=[];
-const CF_M=[['bw','⚫ B&W'],['color','🎨 Colour'],['duplex','📄 Both-side'],['custom','✏️ Custom']];
-function cfEff(f){
-  if(f.mode==='custom')return{sb:f.sb,co:f.co,du:f.du,kb:f.kb,kc:f.kc,kd:f.kd};
-  const r=f.pr.trim()||'all',k=Math.max(1,+f.copies||1);
-  return{sb:f.mode==='bw'?r:'',co:f.mode==='color'?r:'',du:f.mode==='duplex'?r:'',kb:k,kc:k,kd:k}}
+const CF_T=[['bw','⚫ B&W single side'],['color','🎨 Colour'],['duplex','📄 B&W both sides']];
+const pgLbl=t=>{t=String(t||'').trim().toLowerCase();return !t||t==='all'?'all pages':'pages '+t};
 function cfCalc(f){
-  const e=cfEff(f),tot=Math.max(1,+f.total||1),bad=[],B=parse(e.sb,tot,bad),C=parse(e.co,tot,bad),D=parse(e.du,tot,bad),L=[],nm=f.name,
-    cop=k=>k+' cop'+(k>1?'ies':'y'),pl=t=>{t=String(t||'').trim().toLowerCase();return !t||t==='all'?'all pages':'pages '+t};
-  if(C.size)L.push({d:`${nm} – Colour (${pl(e.co)}), ${C.size} pg × ${cop(e.kc)}`,q:C.size*e.kc,r:RATE.color});
-  if(B.size)L.push({d:`${nm} – B&W single side (${pl(e.sb)}), ${B.size} pg × ${cop(e.kb)}`,q:B.size*e.kb,r:RATE.bw});
-  if(D.size){const sh=Math.ceil(D.size/2);L.push({d:`${nm} – B&W both sides (${pl(e.du)}), ${D.size} pg (${sh} sheet${sh>1?'s':''}) × ${cop(e.kd)}`,q:sh*e.kd,r:RATE.duplex})}
-  return{L,e,b:B.size,c:C.size,d:D.size,bad:[...new Set(bad)].sort((x,y)=>x-y),ov:B.size+C.size+D.size-new Set([...B,...C,...D]).size,amt:L.reduce((s,x)=>s+x.q*x.r,0)}}
+  const tot=Math.max(1,+f.total||1),L=[],bad=[],all=new Set();let sum=0,sel=0;
+  const parts=f.parts.map(p=>{const S=parse(p.pr.trim()||'all',tot,bad),n=S.size,k=Math.max(1,+p.k||1);S.forEach(x=>all.add(x));sel+=n;
+    const cop=k+' cop'+(k>1?'ies':'y');let q=0,r=0,d='';
+    if(n){
+      if(p.t==='color'){q=n*k;r=RATE.color;d=`${f.name} – Colour (${pgLbl(p.pr)}), ${n} pg × ${cop}`}
+      else if(p.t==='duplex'){const sh=Math.ceil(n/2);q=sh*k;r=RATE.duplex;d=`${f.name} – B&W both sides (${pgLbl(p.pr)}), ${n} pg (${sh} sheet${sh>1?'s':''}) × ${cop}`}
+      else{q=n*k;r=RATE.bw;d=`${f.name} – B&W single side (${pgLbl(p.pr)}), ${n} pg × ${cop}`}
+      L.push({d,q,r})}
+    sum+=q*r;return{n,k,q,r,amt:q*r}});
+  return{L,parts,amt:sum,bad:[...new Set(bad)].sort((a,b)=>a-b),ov:sel-all.size,covered:all,tot}}
 const cfItems=()=>CF.flatMap(f=>cfCalc(f).L.map(x=>({d:x.d,q:x.q,r:x.r})));
+function toRanges(a){a=[...a].sort((x,y)=>x-y);const o=[];for(let i=0;i<a.length;){let j=i;while(j+1<a.length&&a[j+1]===a[j]+1)j++;o.push(j>i?a[i]+'-'+a[j]:''+a[i]);i=j+1}return o.join(',')}
 async function cbFiles(inp){
   for(const file of Array.from(inp.files)){
     if(!OK_EXT.includes(extOf(file.name))){toast('This file type is not supported: '+file.name);continue}
     const pages=await countPages(file);
-    CF.push({name:file.name,total:pages||1,known:!!pages,mode:'bw',pr:'',copies:1,sb:'',co:'',du:'',kb:1,kc:1,kd:1})}
+    CF.push({name:file.name,total:pages||1,known:!!pages,parts:[{t:'bw',pr:'',k:1}]})}
   inp.value='';cfDraw()}
 function cfDraw(){const el=$('#cbFiles');if(!el)return;
-  el.innerHTML=CF.map((f,i)=>{
-    const box=(cls,lab,k,kk,ph,id)=>`<div class="opt ${cls}"><label>${lab}</label><input value="${esc(f[k])}" placeholder="${ph}" oninput="cfSet(${i},'${k}',this.value)"><label>Copies</label><input class="cc" type="number" min="1" value="${f[kk]}" oninput="cfSet(${i},'${kk}',this.value)"><small class="hint" id="cfh${id}${i}"></small></div>`;
-    const body=f.mode==='custom'
-      ?`<div class="row">${box('xb','⚫ B&amp;W single-side pages','sb','kb','e.g. 1-5, 8','b')}${box('xc','🎨 Colour pages','co','kc','e.g. 6,7 or 10-12','c')}${box('xd','📄 Both-side B&amp;W pages','du','kd','e.g. 13-20','d')}</div>`
-      :`<div class="qk"><div><label>📑 Pages (leave empty = all pages)</label><input value="${esc(f.pr)}" placeholder="all, or e.g. 1-5, 8" oninput="cfSet(${i},'pr',this.value)"></div><div style="flex:0 0 100px"><label>🔢 Copies</label><input type="number" min="1" value="${f.copies}" oninput="cfSet(${i},'copies',this.value)"></div></div><small class="hint" id="cfhq${i}"></small>`;
-    return `<div class="cbf2"><div class="h"><span class="nm">📄 ${esc(f.name)}</span><label>Total pages</label><input type="number" min="1" value="${f.total}" title="${f.known?'Pages in the file':'Enter the number of pages'}" oninput="cfSet(${i},'total',this.value)"><b class="ft2" id="cfT${i}"></b><button class="x" onclick="cfDel(${i})">✕</button></div>
-    <div class="seg g4">${CF_M.map(([k,l])=>`<button class="${f.mode===k?'on':''}" onclick="cfMode(${i},'${k}')">${l}</button>`).join('')}</div>${body}<small id="cfn${i}"></small></div>`}).join('');
+  el.innerHTML=CF.map((f,i)=>`<div class="cbf2"><div class="h"><span class="nm">📄 ${esc(f.name)}</span><label>Total pages</label><input type="number" min="1" value="${f.total}" title="${f.known?'Pages in the file':'Enter the number of pages'}" oninput="cfSet(${i},'total',this.value)"><b class="ft2" id="cfT${i}"></b><button class="x" onclick="cfDel(${i})">✕</button></div>
+   ${f.parts.map((p,j)=>`<div class="cbp ${p.t==='color'?'pc':p.t==='duplex'?'pd':'pb'}"><div class="t"><label>Print type</label><select onchange="cfPart(${i},${j},'t',this.value)">${CF_T.map(([k,l])=>`<option value="${k}" ${p.t===k?'selected':''}>${l}</option>`).join('')}</select></div>
+    <div class="g"><label>Pages (empty = all)</label><input value="${esc(p.pr)}" placeholder="e.g. 1 or 2-6 or 1,4,7-9" oninput="cfPart(${i},${j},'pr',this.value)"></div>
+    <div class="k"><label>Copies</label><input type="number" min="1" value="${p.k}" oninput="cfPart(${i},${j},'k',this.value)"></div>
+    <div class="a" id="cfa${i}_${j}"></div>${f.parts.length>1?`<button class="x" onclick="cfDelPart(${i},${j})">✕</button>`:''}</div>`).join('')}
+   <button class="btn sm ghost" onclick="cfAddPart(${i})">➕ Add another print type (for other pages)</button><div><small id="cfn${i}"></small></div></div>`).join('');
   cfRefresh()}
-function cfRefresh(){CF.forEach((f,i)=>{const c=cfCalc(f),e=c.e,S=(id,t)=>{const x=$('#'+id+i);if(x)x.textContent=t};
-  S('cfT',rs(c.amt));
-  S('cfhb',c.b?`${c.b} pg × ${e.kb} = ${rs(c.b*e.kb*RATE.bw)}`:'');
-  S('cfhc',c.c?`${c.c} pg × ${e.kc} = ${rs(c.c*e.kc*RATE.color)}`:'');
-  S('cfhd',c.d?`${c.d} pg = ${Math.ceil(c.d/2)} sheet × ${e.kd} = ${rs(Math.ceil(c.d/2)*e.kd*RATE.duplex)}`:'');
-  S('cfhq',c.L.map(l=>`${l.q} × ${rs(l.r)} = ${rs(l.q*l.r)}`).join(' · '));
-  S('cfn',!(c.b+c.c+c.d)?'⚠ No pages selected – check the page numbers':(c.bad.length?`⚠ Page ${c.bad.slice(0,6).join(', ')} not in this file – ignored`:'')+(c.ov?` ℹ️ ${c.ov} page(s) are in more than one option – each is charged separately`:''))});cbTot()}
-function cfMode(i,m){const f=CF[i];
-  if(m==='custom'&&f.mode!=='custom'){const e=cfEff(f);f.sb=e.sb;f.co=e.co;f.du=e.du;f.kb=e.kb;f.kc=e.kc;f.kd=e.kd}
-  f.mode=m;cfDraw()}
-function cfSet(i,k,v){CF[i][k]=['total','copies','kb','kc','kd'].includes(k)?Math.max(1,parseInt(v)||1):v;cfRefresh()}
+function cfRefresh(){CF.forEach((f,i)=>{const c=cfCalc(f),S=(id,t)=>{const e=document.getElementById(id);if(e)e.textContent=t};
+  S('cfT'+i,rs(c.amt));
+  c.parts.forEach((p,j)=>S(`cfa${i}_${j}`,p.n?`${p.n} pg × ${p.k} = ${rs(p.amt)}`:'⚠ no pages'));
+  S('cfn'+i,(c.bad.length?`⚠ Page ${c.bad.slice(0,6).join(', ')} not in this file – ignored. `:'')+(c.ov>0?`ℹ️ ${c.ov} page(s) are in more than one part – each part is charged separately.`:''))});cbTot()}
+function cfSet(i,k,v){CF[i][k]=Math.max(1,parseInt(v)||1);cfRefresh()}
+function cfPart(i,j,k,v){const p=CF[i].parts[j];p[k]=k==='k'?Math.max(1,parseInt(v)||1):v;
+  if(k==='t')cfDraw();else cfRefresh()}
+function cfAddPart(i){const f=CF[i],c=cfCalc(f),rest=[];
+  for(let x=1;x<=c.tot;x++)if(!c.covered.has(x))rest.push(x);
+  const last=f.parts[f.parts.length-1].t;
+  f.parts.push({t:last==='bw'?'color':'bw',pr:toRanges(rest),k:1});
+  if(!rest.length)toast('All pages are already used – type the pages for the new part');
+  cfDraw()}
+function cfDelPart(i,j){CF[i].parts.splice(j,1);cfDraw()}
 function cfDel(i){CF.splice(i,1);cfDraw()}
 cbTot=function(){const t=$('#cbTotal');if(!t)return;
   const sub=CB.reduce((s,x)=>s+x.q*x.r,0)+cfItems().reduce((s,x)=>s+x.q*x.r,0);
@@ -2130,7 +2137,7 @@ cbGenerate=async function(){const saved=CB;CB=[...cfItems(),...saved];
 const _avCF=adminView;
 adminView=function(){const r=_avCF.apply(this,arguments);
   const lb=document.querySelector('#cbCard .lb');
-  if(lb&&!$('#cbFileBox')){CF=[];lb.insertAdjacentHTML('beforebegin',`<div id="cbFileBox"><div class="lb">📎 Files – choose the print type for each file</div><input type="file" multiple accept="${ACCEPT}" onchange="cbFiles(this)" style="margin-bottom:8px"><div id="cbFiles"></div><small class="mut">Files are only used to count pages and work out the price. They are not uploaded.</small></div>`);cbTot()}
+  if(lb&&!$('#cbFileBox')){CF=[];lb.insertAdjacentHTML('beforebegin',`<div id="cbFileBox"><div class="lb">📎 Files – choose the print type, pages and copies</div><input type="file" multiple accept="${ACCEPT}" onchange="cbFiles(this)" style="margin-bottom:8px"><div id="cbFiles"></div><small class="mut">Files are only used to count pages and work out the price. They are not uploaded.</small></div>`);cbTot()}
   return r};
 </script>
 <!-- PH-STUDENTS: admin sees how many students joined -->
