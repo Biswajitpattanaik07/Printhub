@@ -1993,4 +1993,59 @@ invoiceHtml=function(o){
 .inv.ivc .iv-ft{grid-template-columns:1fr 1fr 1fr}
 .inv.ivc .bcw svg{height:34px!important}
 </style>
+<!-- PH-CUSTOMBILL: admin can generate a custom bill -->
+<style>
+.cbr{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px}
+.cbr input{margin:0}.cbr .d{flex:1 1 200px;width:auto}.cbr .q{width:80px}.cbr .r{width:100px}
+.cbr b{min-width:76px;text-align:right}
+.inv.cb .bcc small{display:none}
+</style>
+<script>
+let CB=[{d:'',q:1,r:0}];
+const cbN=v=>Math.max(0,+v||0);
+const cbCardHtml=()=>`<div class="card" id="cbCard"><h2>🧾 Custom bill</h2><p class="mut" style="margin-top:-6px">Make a bill for anything: add items, discount or extra charge, then print it.</p>
+<div class="row"><div><label>👤 Customer name</label><input id="cbName"></div><div><label>📞 Phone</label><input id="cbPhone" type="tel"></div><div><label>Payment</label><select id="cbPm"><option>Cash</option><option>UPI</option></select></div></div>
+<div class="lb">Items</div><div id="cbRows"></div><button class="btn sm ghost" onclick="cbAdd()">➕ Add item</button>
+<div class="row" style="margin-top:10px"><div><label>Discount (₹)</label><input id="cbDisc" type="number" min="0" step="0.5" value="0" oninput="cbTot()"></div><div><label>Extra charge (₹)</label><input id="cbExtra" type="number" min="0" step="0.5" value="0" oninput="cbTot()"></div><div><label>Note (optional)</label><input id="cbNote" placeholder="e.g. Thank you!"></div></div>
+<div class="sw" style="margin:6px 0"><label class="rm"><input type="checkbox" id="cbPaid" style="width:auto;margin:0 6px 0 0"> Already paid</label><label class="rm"><input type="checkbox" id="cbSave" checked style="width:auto;margin:0 6px 0 0"> Also save to the walk-in list</label></div>
+<div class="total" id="cbTotal"></div><button class="btn" onclick="cbGenerate()">🧾 Generate bill</button></div>`;
+function cbDraw(){const el=$('#cbRows');if(!el)return;
+  el.innerHTML=CB.map((x,i)=>`<div class="cbr"><input class="d" placeholder="Item / service (e.g. Spiral binding)" value="${esc(x.d)}" oninput="cbSet(${i},'d',this.value)"><input class="q" type="number" min="0" step="any" value="${x.q}" title="Quantity" oninput="cbSet(${i},'q',this.value)"><input class="r" type="number" min="0" step="0.5" value="${x.r||''}" placeholder="Rate ₹" oninput="cbSet(${i},'r',this.value)"><b id="cbA${i}">${rs(x.q*x.r)}</b>${CB.length>1?`<button class="x" onclick="cbDel(${i})">✕</button>`:''}</div>`).join('');cbTot()}
+function cbSet(i,k,v){CB[i][k]=k==='d'?v:cbN(v);const a=$('#cbA'+i);if(a)a.textContent=rs(CB[i].q*CB[i].r);cbTot()}
+const cbAdd=()=>{CB.push({d:'',q:1,r:0});cbDraw()};
+const cbDel=i=>{CB.splice(i,1);cbDraw()};
+function cbTot(){const t=$('#cbTotal');if(!t)return;const sub=CB.reduce((s,x)=>s+x.q*x.r,0);t.textContent='Total: '+rs(Math.max(0,sub-cbN($('#cbDisc').value)+cbN($('#cbExtra').value)))}
+function customBillHtml(b){
+  const sub=b.items.reduce((s,x)=>s+x.q*x.r,0),total=Math.max(0,sub-b.disc+b.extra),cash=b.pm==='Cash',paid=b.paid,
+    bd=paid?['p','PAID']:cash?['c','PAY AT SHOP']:['u','UNPAID'],d=b.date,
+    rows=b.items.map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.d)}</td><td>${+x.q}</td><td class="r">${rs(x.r)}</td><td class="r">${rs(x.q*x.r)}</td></tr>`).join('');
+  return `<div class="inv iv cb" id="invoice">
+  <div class="iv-top"><div class="iv-co">${LOGO(48)}<div><div class="iv-name">${esc(SHOP_NAME)}</div><div class="iv-sub">${SHOP_TAGLINE}</div><div class="iv-ad">Proprietor: ${esc(cfg.owner)}<br>Phone: ${esc(cfg.phone)}<br>UPI ID: ${esc(cfg.upi)}${SHOP_GSTIN?'<br>GSTIN: '+esc(SHOP_GSTIN):''}</div></div></div>
+   <div class="iv-ttl"><h1>INVOICE</h1><span class="iv-badge ${bd[0]}">${bd[1]}</span></div></div><div class="iv-bar"></div>
+  <div class="iv-meta"><div><span>Invoice no.</span><b>${esc(b.no)}</b></div><div><span>Invoice date</span><b>${d.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'})}</b></div><div><span>Time</span><b>${d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</b></div><div><span>Payment mode</span><b>${cash?'Cash':'UPI'}</b></div></div>
+  <div class="iv-parties"><div class="iv-box"><h4>Billed to</h4><b>${esc(b.name||'Customer')}</b>${b.phone?`<div>Phone: ${esc(b.phone)}</div>`:''}</div><div class="iv-box"><h4>Summary</h4><b>${b.items.length} item${b.items.length>1?'s':''}</b>${b.note?`<div>${esc(b.note)}</div>`:'<div>&nbsp;</div>'}</div></div>
+  <div class="iv-tw"><table class="iv-t"><thead><tr><th style="width:36px">#</th><th>Description</th><th>Qty</th><th class="r">Rate</th><th class="r">Amount</th></tr></thead><tbody>${rows}</tbody></table></div>
+  <div class="iv-sum"><div class="iv-words"><span class="iv-lb">Amount in words</span><b>${amtWords(total)}</b></div>
+   <table class="iv-tot"><tr><td>Subtotal</td><td class="r">${rs(sub)}</td></tr>${b.disc>0?`<tr><td>Discount</td><td class="r">- ${rs(b.disc)}</td></tr>`:''}${b.extra>0?`<tr><td>Extra charge</td><td class="r">${rs(b.extra)}</td></tr>`:''}<tr class="g"><td>Total</td><td class="r">${rs(total)}</td></tr><tr><td>${paid?'Amount paid':'Balance due'}</td><td class="r"><b>${rs(total)}</b></td></tr></table></div>
+  <div class="iv-ft"><div class="iv-box"><h4>Payment details</h4><div><b>${cash?'Cash':'UPI'}</b> · ${paid?'Received':'Not received yet'}</div><div>Pay to: ${esc(cfg.owner)}</div><div>UPI ID: ${esc(cfg.upi)}</div>${!paid&&!cash?`<div style="margin-top:6px"><span class="iv-lb">Scan to pay ${rs(total)}</span><div class="invqr" data-am="${total}" data-no="${esc(b.no)}"></div></div>`:''}</div>
+   <div class="iv-box"><h4>Bill barcode</h4><div class="bcw"><svg class="bc" data-code="${esc(b.no)}"></svg></div></div>
+   <div class="iv-box"><h4>Terms</h4><ol><li>Please check the items before leaving.</li><li>Goods and services cannot be returned or exchanged.</li><li>Any balance due must be paid at the counter.</li></ol></div></div>
+  <div class="iv-sig"><div class="iv-sm">This is a computer-generated invoice.</div><div><i>For ${esc(SHOP_NAME)} · Authorised signatory</i></div></div>
+  <div class="iv-end">Thank you for your business · ${esc(SHOP_NAME)} · ${esc(cfg.phone)}</div></div>`}
+async function cbGenerate(){
+  const items=CB.map(x=>({d:String(x.d||'').trim(),q:x.q,r:x.r})).filter(x=>x.d&&x.q>0&&x.r>0);
+  if(!items.length)return toast('Add at least one item with a name, quantity and rate');
+  const now=new Date(),no='CB-'+now.toISOString().slice(2,10).replace(/-/g,'')+'-'+Math.random().toString(36).slice(2,6).toUpperCase(),
+    b={no,items,name:$('#cbName').value.trim(),phone:$('#cbPhone').value.trim(),pm:$('#cbPm').value,paid:$('#cbPaid').checked,disc:cbN($('#cbDisc').value),extra:cbN($('#cbExtra').value),note:$('#cbNote').value.trim(),date:now};
+  const total=Math.max(0,items.reduce((s,x)=>s+x.q*x.r,0)-b.disc+b.extra);
+  modal(customBillHtml(b)+`<div class="noprint" style="margin-top:12px"><button class="btn" onclick="doPrint()">🖨️ Print / Save as PDF</button></div>`);
+  const m=$('#mdl .mb');if(m)m.classList.add('invm');invDraw();
+  if($('#cbSave')&&$('#cbSave').checked){
+    const {error}=await db.from('manual_entries').insert({entry_date:todayStr(),name:b.name||'Customer',phone:b.phone,details:'Bill '+no+': '+items.map(x=>x.d+' ×'+x.q).join(', '),amount:total,pay_method:b.pm,paid:b.paid});
+    if(error)toast('Bill made, but not saved to the list: '+error.message);else{toast('✅ Saved to the walk-in list');if(typeof loadWalk==='function')loadWalk()}}}
+const _avCB=adminView;
+adminView=function(){const r=_avCB.apply(this,arguments);
+  if(atab==='walkin'){const h=document.querySelector('.ac .ah');if(h&&!$('#cbCard')){CB=[{d:'',q:1,r:0}];h.insertAdjacentHTML('afterend',cbCardHtml());cbDraw()}}
+  return r};
+</script>
 </body></html>
