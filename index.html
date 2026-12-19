@@ -2018,12 +2018,15 @@ function cbTot(){const t=$('#cbTotal');if(!t)return;const sub=CB.reduce((s,x)=>s
 function customBillHtml(b){
   const sub=b.items.reduce((s,x)=>s+x.q*x.r,0),total=Math.max(0,sub-b.disc+b.extra),cash=b.pm==='Cash',paid=b.paid,
     bd=paid?['p','PAID']:cash?['c','PAY AT SHOP']:['u','UNPAID'],d=b.date,
-    rows=b.items.map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.d)}</td><td>${+x.q}</td><td class="r">${rs(x.r)}</td><td class="r">${rs(x.q*x.r)}</td></tr>`).join('');
+    rows=(()=>{let h='',last=null,no=0;b.items.forEach(x=>{
+      if(x.file){if(x.fi!==last){no++;last=x.fi;h+=`<tr class="f"><td>${no}</td><td colspan="4"><b>${esc(x.file)}</b> <span class="iv-sm">· ${+x.tp} pg in file</span></td></tr>`}
+        h+=`<tr><td></td><td>${x.ds}</td><td>${esc(x.qs)}</td><td class="r">${esc(x.rt)}</td><td class="r">${rs(x.q*x.r)}</td></tr>`}
+      else{last=null;no++;h+=`<tr class="f"><td>${no}</td><td><b>${esc(x.d)}</b></td><td>${+x.q}</td><td class="r">${rs(x.r)}</td><td class="r"><b>${rs(x.q*x.r)}</b></td></tr>`}});return h})();
   return `<div class="inv iv cb" id="invoice">
   <div class="iv-top"><div class="iv-co">${LOGO(48)}<div><div class="iv-name">${esc(SHOP_NAME)}</div><div class="iv-sub">${SHOP_TAGLINE}</div><div class="iv-ad">Proprietor: ${esc(cfg.owner)}<br>Phone: ${esc(cfg.phone)}<br>UPI ID: ${esc(cfg.upi)}${SHOP_GSTIN?'<br>GSTIN: '+esc(SHOP_GSTIN):''}</div></div></div>
    <div class="iv-ttl"><h1>INVOICE</h1><span class="iv-badge ${bd[0]}">${bd[1]}</span></div></div><div class="iv-bar"></div>
   <div class="iv-meta"><div><span>Invoice no.</span><b>${esc(b.no)}</b></div><div><span>Invoice date</span><b>${d.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'})}</b></div><div><span>Time</span><b>${d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</b></div><div><span>Payment mode</span><b>${cash?'Cash':'UPI'}</b></div></div>
-  <div class="iv-parties"><div class="iv-box"><h4>Billed to</h4><b>${esc(b.name||'Customer')}</b>${b.phone?`<div>Phone: ${esc(b.phone)}</div>`:''}</div><div class="iv-box"><h4>Summary</h4><b>${b.items.length} item${b.items.length>1?'s':''}</b>${b.note?`<div>${esc(b.note)}</div>`:'<div>&nbsp;</div>'}</div></div>
+  <div class="iv-parties"><div class="iv-box"><h4>Billed to</h4><b>${esc(b.name||'Customer')}</b>${b.phone?`<div>Phone: ${esc(b.phone)}</div>`:''}</div><div class="iv-box"><h4>Summary</h4><b>${(()=>{const f=new Set(b.items.filter(x=>x.file).map(x=>x.fi)).size,m=b.items.filter(x=>!x.file).length;return [f?f+' file'+(f>1?'s':''):'',m?m+' item'+(m>1?'s':''):''].filter(Boolean).join(' + ')})()}</b>${b.note?`<div>${esc(b.note)}</div>`:'<div>&nbsp;</div>'}</div></div>
   <div class="iv-tw"><table class="iv-t"><thead><tr><th style="width:36px">#</th><th>Description</th><th>Qty</th><th class="r">Rate</th><th class="r">Amount</th></tr></thead><tbody>${rows}</tbody></table></div>
   <div class="iv-sum"><div class="iv-words"><span class="iv-lb">Amount in words</span><b>${amtWords(total)}</b></div>
    <table class="iv-tot"><tr><td>Subtotal</td><td class="r">${rs(sub)}</td></tr>${b.disc>0?`<tr><td>Discount</td><td class="r">- ${rs(b.disc)}</td></tr>`:''}${b.extra>0?`<tr><td>Extra charge</td><td class="r">${rs(b.extra)}</td></tr>`:''}<tr class="g"><td>Total</td><td class="r">${rs(total)}</td></tr><tr><td>${paid?'Amount paid':'Balance due'}</td><td class="r"><b>${rs(total)}</b></td></tr></table></div>
@@ -2033,7 +2036,7 @@ function customBillHtml(b){
   <div class="iv-sig"><div class="iv-sm">This is a computer-generated invoice.</div><div><i>For ${esc(SHOP_NAME)} · Authorised signatory</i></div></div>
   <div class="iv-end">Thank you for your business · ${esc(SHOP_NAME)} · ${esc(cfg.phone)}</div></div>`}
 async function cbGenerate(){
-  const items=CB.map(x=>({d:String(x.d||'').trim(),q:x.q,r:x.r})).filter(x=>x.d&&x.q>0&&x.r>0);
+  const items=CB.map(x=>({...x,d:String(x.d||'').trim()})).filter(x=>x.d&&x.q>0&&x.r>0);
   if(!items.length)return toast('Add at least one item with a name, quantity and rate');
   const now=new Date(),no='CB-'+now.toISOString().slice(2,10).replace(/-/g,'')+'-'+Math.random().toString(36).slice(2,6).toUpperCase(),
     b={no,items,name:$('#cbName').value.trim(),phone:$('#cbPhone').value.trim(),pm:$('#cbPm').value,paid:$('#cbPaid').checked,disc:cbN($('#cbDisc').value),extra:cbN($('#cbExtra').value),note:$('#cbNote').value.trim(),date:now};
@@ -2089,15 +2092,15 @@ const pgLbl=t=>{t=String(t||'').trim().toLowerCase();return !t||t==='all'?'all p
 function cfCalc(f){
   const tot=Math.max(1,+f.total||1),L=[],bad=[],all=new Set();let sum=0,sel=0;
   const parts=f.parts.map(p=>{const S=parse(p.pr.trim()||'all',tot,bad),n=S.size,k=Math.max(1,+p.k||1);S.forEach(x=>all.add(x));sel+=n;
-    const cop=k+' cop'+(k>1?'ies':'y');let q=0,r=0,d='';
+    const cop=k+' cop'+(k>1?'ies':'y'),pgs=pgLbl(p.pr);let q=0,r=0,ds='',qs='',rt='',ty='';
     if(n){
-      if(p.t==='color'){q=n*k;r=RATE.color;d=`${f.name} – Colour (${pgLbl(p.pr)}), ${n} pg × ${cop}`}
-      else if(p.t==='duplex'){const sh=Math.ceil(n/2);q=sh*k;r=RATE.duplex;d=`${f.name} – B&W both sides (${pgLbl(p.pr)}), ${n} pg (${sh} sheet${sh>1?'s':''}) × ${cop}`}
-      else{q=n*k;r=RATE.bw;d=`${f.name} – B&W single side (${pgLbl(p.pr)}), ${n} pg × ${cop}`}
-      L.push({d,q,r})}
+      if(p.t==='color'){q=n*k;r=RATE.color;ty='Colour';ds='Colour printing, '+esc(pgs);qs=`${n} pg × ${cop}`;rt=rs(r)+' / pg'}
+      else if(p.t==='duplex'){const sh=Math.ceil(n/2);q=sh*k;r=RATE.duplex;ty='B&W both sides';ds='B&amp;W printing, both sides, '+esc(pgs);qs=`${n} pg = ${sh} sheet${sh>1?'s':''} × ${cop}`;rt=rs(r)+' / sheet'}
+      else{q=n*k;r=RATE.bw;ty='B&W single side';ds='B&amp;W printing, single side, '+esc(pgs);qs=`${n} pg × ${cop}`;rt=rs(r)+' / pg'}
+      L.push({d:`${f.name} – ${ty} (${pgs}), ${qs}`,q,r,file:f.name,tp:tot,ds,qs,rt})}
     sum+=q*r;return{n,k,q,r,amt:q*r}});
   return{L,parts,amt:sum,bad:[...new Set(bad)].sort((a,b)=>a-b),ov:sel-all.size,covered:all,tot}}
-const cfItems=()=>CF.flatMap(f=>cfCalc(f).L.map(x=>({d:x.d,q:x.q,r:x.r})));
+const cfItems=()=>CF.flatMap((f,i)=>cfCalc(f).L.map(x=>({...x,fi:i})));
 function toRanges(a){a=[...a].sort((x,y)=>x-y);const o=[];for(let i=0;i<a.length;){let j=i;while(j+1<a.length&&a[j+1]===a[j]+1)j++;o.push(j>i?a[i]+'-'+a[j]:''+a[i]);i=j+1}return o.join(',')}
 async function cbFiles(inp){
   for(const file of Array.from(inp.files)){
