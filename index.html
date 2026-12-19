@@ -1935,14 +1935,14 @@ invoiceHtml=function(o){
 </script>
 <!-- PH-ONEPAGE: every invoice prints on exactly one A4 page -->
 <style>
-.inv.cp{font-size:11px;border-color:#94a3b8}
-.inv.cp .iv-top{padding:12px 18px 10px}.inv.cp .iv-name{font-size:19px}.inv.cp .iv-ttl h1{font-size:22px;margin-bottom:4px}
-.inv.cp .iv-meta div{padding:6px 18px}
-.inv.cp .iv-parties{padding:10px 18px 0;gap:10px}.inv.cp .iv-box{padding:6px 10px;line-height:1.45}
-.inv.cp .iv-tw{padding:8px 18px 0}.inv.cp .iv-t td{padding:4px 8px}.inv.cp .iv-t th{padding:6px 8px}
-.inv.cp .iv-sum{padding:8px 18px;gap:12px}.inv.cp .iv-tot td{padding:3px 8px}
-.inv.cp .iv-ft{padding:0 18px 8px;gap:10px}.inv.cp .invqr img{width:90px;height:90px}.inv.cp .bcw{margin:2px 0 4px}
-.inv.cp .iv-sig{padding:4px 18px 10px}.inv.cp .iv-sig i{margin-top:18px}
+.inv.ivc{font-size:11px;border-color:#94a3b8}
+.inv.ivc .iv-top{padding:12px 18px 10px}.inv.ivc .iv-name{font-size:19px}.inv.ivc .iv-ttl h1{font-size:22px;margin-bottom:4px}
+.inv.ivc .iv-meta div{padding:6px 18px}
+.inv.ivc .iv-parties{padding:10px 18px 0;gap:10px}.inv.ivc .iv-box{padding:6px 10px;line-height:1.45}
+.inv.ivc .iv-tw{padding:8px 18px 0}.inv.ivc .iv-t td{padding:4px 8px}.inv.ivc .iv-t th{padding:6px 8px}
+.inv.ivc .iv-sum{padding:8px 18px;gap:12px}.inv.ivc .iv-tot td{padding:3px 8px}
+.inv.ivc .iv-ft{padding:0 18px 8px;gap:10px}.inv.ivc .invqr img{width:90px;height:90px}.inv.ivc .bcw{margin:2px 0 4px}
+.inv.ivc .iv-sig{padding:4px 18px 10px}.inv.ivc .iv-sig i{margin-top:18px}
 @media print{
   .inv{break-inside:avoid;page-break-inside:avoid}
   .inv-pg{margin:0}
@@ -1952,10 +1952,10 @@ invoiceHtml=function(o){
 </style>
 <script>
 addEventListener('beforeprint',()=>{document.querySelectorAll('.inv').forEach(el=>{
-  el.classList.add('cp');el.style.zoom='';el.style.width='718px';
+  el.classList.add('ivc');el.style.zoom='';el.style.width='718px';
   const h=el.scrollHeight;el.style.width='';
   if(h>1030)el.style.zoom=(1030/h).toFixed(3)})});
-addEventListener('afterprint',()=>document.querySelectorAll('.inv').forEach(el=>{el.classList.remove('cp');el.style.zoom=''}));
+addEventListener('afterprint',()=>document.querySelectorAll('.inv').forEach(el=>{el.classList.remove('ivc');el.style.zoom=''}));
 </script>
 <!-- PH-INVROLES: invoice content depends on who is looking (student / admin) -->
 <style>.iv-st{margin-bottom:3px;font-weight:600}.iv-st.ok{color:#15803d}.iv-st.wip{color:#b45309}</style>
@@ -1989,8 +1989,8 @@ invoiceHtml=function(o){
 </style>
 
 <style>
-.inv.cp .bcc{display:none}
-.inv.cp .iv-ft{grid-template-columns:1fr 1fr 1fr}
-.inv.cp .bcw svg{height:34px!important}
+.inv.ivc .bcc{display:none}
+.inv.ivc .iv-ft{grid-template-columns:1fr 1fr 1fr}
+.inv.ivc .bcw svg{height:34px!important}
 </style>
 </body></html>
