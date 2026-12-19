@@ -2048,4 +2048,24 @@ adminView=function(){const r=_avCB.apply(this,arguments);
   if(atab==='walkin'){const h=document.querySelector('.ac .ah');if(h&&!$('#cbCard')){CB=[{d:'',q:1,r:0}];h.insertAdjacentHTML('afterend',cbCardHtml());cbDraw()}}
   return r};
 </script>
+<!-- PH-SIGN: digital signature on invoices -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&display=swap">
+<style>
+.iv-sg{text-align:center}
+.iv-sgn{font-family:'Dancing Script','Segoe Script','Brush Script MT','Lucida Handwriting',cursive;font-size:28px;font-weight:700;color:#1e3a8a;line-height:1.15;transform:rotate(-3deg);white-space:nowrap}
+.iv-sgd{font-size:9.5px;color:#64748b;line-height:1.35;margin-top:1px}
+.inv .iv-sig .iv-sg i{margin-top:2px!important}
+.inv.ivc .iv-sgn{font-size:23px}
+</style>
+<script>
+const SIGN_NAME='Biswajit Pattanaik';
+function signBlock(d){const n=(cfg.owner||SIGN_NAME).trim()||SIGN_NAME,dt=(d instanceof Date&&!isNaN(d)?d:new Date());
+  return `<div class="iv-sg"><div class="iv-sgn">${esc(n)}</div><div class="iv-sgd">✔ Digitally signed by ${esc(n)}<br>${dt.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'})}, ${dt.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</div><i>For ${esc(SHOP_NAME)} · Authorised signatory</i></div>`}
+const _sgInv=invoiceHtml;
+invoiceHtml=function(o){const old=`<div><i>For ${esc(SHOP_NAME)} · Authorised signatory</i></div>`;
+  return _sgInv(o).replace(old,signBlock(o.created_at?new Date(o.created_at):new Date()))};
+const _sgCb=customBillHtml;
+customBillHtml=function(b){const old=`<div><i>For ${esc(SHOP_NAME)} · Authorised signatory</i></div>`;
+  return _sgCb(b).replace(old,signBlock(b.date))};
+</script>
 </body></html>
