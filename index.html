@@ -2133,4 +2133,60 @@ adminView=function(){const r=_avCF.apply(this,arguments);
   if(lb&&!$('#cbFileBox')){CF=[];lb.insertAdjacentHTML('beforebegin',`<div id="cbFileBox"><div class="lb">📎 Files – choose the print type for each file</div><input type="file" multiple accept="${ACCEPT}" onchange="cbFiles(this)" style="margin-bottom:8px"><div id="cbFiles"></div><small class="mut">Files are only used to count pages and work out the price. They are not uploaded.</small></div>`);cbTot()}
   return r};
 </script>
+<!-- PH-STUDENTS: admin sees how many students joined -->
+<script>
+let STU=[],stuQ='';
+const stuDay=d=>{const x=new Date(d);x.setHours(0,0,0,0);return x.getTime()};
+async function stuFetch(){
+  let prof=null,miss=false;
+  try{const r=await db.from('profiles').select('*').order('created_at',{ascending:false});if(r.error)miss=true;else prof=r.data||[]}catch(e){miss=true}
+  const r2=await db.from('orders').select('user_id,name,phone,class,email,amount,pay_status,created_at').order('created_at',{ascending:false});
+  const O=r2.data||[],st={};
+  O.forEach(o=>{const s=st[o.user_id]=st[o.user_id]||{n:0,spent:0,last:o.created_at,first:o.created_at,o};s.n++;if(o.pay_status==='paid')s.spent+=+o.amount||0;if(o.created_at<s.first)s.first=o.created_at});
+  let list;
+  if(prof)list=prof.map(p=>({id:p.id,name:p.name,phone:p.phone,cls:p.class,email:p.email,joined:p.created_at}));
+  else list=Object.keys(st).map(k=>{const s=st[k];return{id:k,name:s.o.name,phone:s.o.phone,cls:s.o.class,email:s.o.email,joined:s.first}});
+  const adm=ADMIN_EMAIL.trim().toLowerCase();
+  list=list.filter(x=>(x.email||'').toLowerCase()!==adm).map(x=>({...x,n:(st[x.id]||{}).n||0,spent:(st[x.id]||{}).spent||0,last:(st[x.id]||{}).last||null}));
+  return{list,miss}}
+async function loadStudents(){const el=$('#stuBody');if(!el)return;
+  const {list,miss}=await stuFetch();STU=list;
+  const b=$('#stuNote');if(b)b.innerHTML=miss?'<div class="clbox">ℹ️ Showing only students who have placed an order. To see <b>everyone who signed up</b>, run <b>printhub-students.sql</b> once in the Supabase SQL Editor.</div>':'';
+  const now=Date.now(),td=stuDay(now),wk=now-7*864e5;
+  const card=(l,v,s,c)=>`<div class="sk" style="border-top:4px solid ${c}"><small>${l}</small><div class="v"><b>${v}</b></div><small>${s}</small></div>`;
+  $('#stuStats').innerHTML=card('🎓 Students joined',STU.length,'Total accounts','#2563eb')
+    +card('🆕 Joined today',STU.filter(x=>x.joined&&stuDay(x.joined)===td).length,'Since midnight','#16a34a')
+    +card('📅 Last 7 days',STU.filter(x=>x.joined&&new Date(x.joined)>=wk).length,'New students','#7c3aed')
+    +card('🧾 Placed an order',STU.filter(x=>x.n>0).length,STU.length?Math.round(STU.filter(x=>x.n>0).length/STU.length*100)+'% of students':'','#f59e0b');
+  stuRender()}
+function stuRender(){const el=$('#stuBody');if(!el)return;
+  const q=stuQ.trim().toLowerCase(),L=STU.filter(x=>!q||((x.name||'')+' '+(x.phone||'')+' '+(x.email||'')+' '+(x.cls||'')).toLowerCase().includes(q));
+  const rows=L.map(x=>{const d=String(x.phone||'').replace(/\D/g,''),w=d.length===10?'91'+d:d;
+    return `<tr class="r"><td data-l="Student"><div class="cu"><div class="ca">${esc(ini(x.name||x.email))}</div><div><b>${esc(x.name||'-')}</b><small>${esc(x.email||'')}</small></div></div></td>
+    <td data-l="Class">${esc(x.cls||'-')}</td><td data-l="Phone">${esc(x.phone||'-')}</td>
+    <td data-l="Joined">${x.joined?new Date(x.joined).toLocaleDateString(undefined,{day:'2-digit',month:'short',year:'numeric'}):'-'}</td>
+    <td data-l="Orders"><b>${x.n}</b>${x.last?`<br><small>last ${new Date(x.last).toLocaleDateString()}</small>`:''}</td>
+    <td data-l="Paid total"><b>${rs(x.spent)}</b></td>
+    <td data-l="Contact">${w?`<a class="btn sm wa" target="_blank" rel="noopener" href="https://wa.me/${w}">💬 WhatsApp</a>`:'-'}</td></tr>`}).join('');
+  el.innerHTML=`<div class="ot"><div class="sc"><table><thead><tr><th>Student</th><th>Class</th><th>Phone</th><th>Joined</th><th>Orders</th><th>Paid total</th><th>Contact</th></tr></thead><tbody>${rows||'<tr><td colspan="7" style="text-align:center;padding:30px" class="mut">No students found.</td></tr>'}</tbody></table></div><div class="pgn"><span class="mut">${L.length} student${L.length===1?'':'s'}</span></div></div>`}
+function stuCsv(){if(!STU.length)return toast('Nothing to export');
+  const q=v=>{let s=String(v??'');if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'},h=['Name','Class','Phone','Email','Joined','Orders','Paid total'];
+  const r=STU.map(x=>[x.name,x.cls,x.phone,x.email,x.joined?new Date(x.joined).toLocaleDateString():'',x.n,x.spent].map(q).join(','));
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+[h.map(q).join(','),...r].join('\n')],{type:'text/csv'}));a.download='printhub_students.csv';a.click()}
+const stuBodyHtml=()=>`<div class="ah"><h2>Students</h2><div class="tools"><input placeholder="🔍 Search name, phone, email, class" oninput="stuQ=this.value;stuRender()"><button class="btn sm ghost" onclick="stuCsv()">⬆️ Export</button><button class="btn sm ghost" onclick="loadStudents()">🔄 Refresh</button></div></div><div id="stuNote"></div><div class="sc4" id="stuStats"></div><div id="stuBody">Loading…</div>`;
+/* sidebar tab */
+const _avStu=adminView;
+adminView=function(){const r=_avStu.apply(this,arguments);const sd=document.querySelector('.sd');
+  if(sd&&!sd.querySelector('[data-s]')){const after=sd.querySelector('[data-w]')||[...sd.querySelectorAll('button.mi')].find(b=>/setTab\('overview'\)/.test(b.getAttribute('onclick')||'')),
+    b=document.createElement('button');b.className='mi'+(atab==='students'?' on':'');b.dataset.s='1';b.setAttribute('onclick',"setTab('students')");b.innerHTML='🎓 Students';after?after.after(b):sd.appendChild(b)}
+  if(atab==='students'){const ac=document.querySelector('.ac');if(ac){ac.innerHTML=stuBodyHtml();stuQ='';loadStudents()}}
+  return r};
+/* "Students joined" card in the all-time totals row */
+const _dtS=drawTotals;
+drawTotals=async function(){await _dtS.apply(this,arguments);
+  const box=$('#allT');if(!box||box.querySelector('.stuc'))return;
+  let n=null,ord=new Set(ADM.map(o=>o.user_id)).size;
+  try{const r=await db.from('profiles').select('id',{count:'exact',head:true}).neq('email',ADMIN_EMAIL.trim().toLowerCase());if(!r.error&&r.count!=null)n=r.count}catch(e){}
+  box.insertAdjacentHTML('beforeend',`<div class="sk stuc" style="border-top:4px solid #0ea5e9"><small>🎓 Students joined</small><div class="v"><b>${n!=null?n:ord}</b></div><small>${ord} placed an order</small></div>`)};
+</script>
 </body></html>
