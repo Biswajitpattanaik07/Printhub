@@ -2363,4 +2363,52 @@ function o2Hero(o){
   else{scene='<div class="em flip">⏳</div>';title='Order sent!';sub='Waiting for the shop to open your order'}
   return `<div class="o2hero"><div class="o2sc">${scene}</div><div class="o2tx"><h4>${title}</h4><p>${sub}</p><div class="o2p ${n===5?'ok':''}"><i style="width:${pct}%"></i></div><div class="o2pc"><span>Order progress</span><span>${pct}%</span></div>${paid?`<span class="o2coin"><b>🪙</b> ${cash?'Cash received':'Payment received'}</span>`:''}</div></div>`}
 </script>
+<!-- PH-STEPS5: colourful animated step cards -->
+<style>
+.k5{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin:14px 0 8px}
+.k{position:relative;text-align:center;padding:14px 6px 10px;border-radius:18px;background:#fff;border:1.5px dashed #dbe3ff;animation:o2in .5s var(--e) both}
+.k:nth-child(2){animation-delay:.08s}.k:nth-child(3){animation-delay:.16s}.k:nth-child(4){animation-delay:.24s}.k:nth-child(5){animation-delay:.32s}
+.k.sd{border:1.5px solid transparent;background:linear-gradient(#fff,#fff) padding-box,var(--g) border-box;box-shadow:0 8px 20px -10px var(--c)}
+.k.sn{border:1.5px solid transparent;background:linear-gradient(#fff,#fff) padding-box,var(--g) border-box;animation:o2in .5s var(--e) both,o2glow 2s ease-in-out infinite}
+@keyframes o2glow{0%,100%{box-shadow:0 0 0 0 transparent,0 10px 24px -10px var(--c)}50%{box-shadow:0 0 0 6px rgba(124,58,237,.12),0 14px 28px -8px var(--c)}}
+.ki{width:56px;height:56px;border-radius:18px;margin:0 auto 8px;display:flex;align-items:center;justify-content:center;font-size:26px;background:#eef2ff;position:relative}
+.k.sw .ki{filter:grayscale(1);opacity:.5}
+.k.sd .ki,.k.sn .ki{background:var(--g);box-shadow:0 10px 20px -6px var(--c)}
+.ig{display:inline-block}
+.k.sn .ig{animation:o2wig 1.6s ease-in-out infinite}
+@keyframes o2wig{0%,100%{transform:rotate(-10deg) scale(1)}50%{transform:rotate(10deg) scale(1.18)}}
+.k.sn .ki::before{content:"";position:absolute;inset:-5px;border-radius:22px;border:2px solid var(--c);opacity:.5;animation:o2ping 1.8s ease-out infinite}
+@keyframes o2ping{0%{transform:scale(.9);opacity:.7}100%{transform:scale(1.25);opacity:0}}
+.ck{display:none;position:absolute;right:-7px;top:-7px;width:22px;height:22px;border-radius:50%;background:#16a34a;color:#fff;font-size:12px;font-weight:800;align-items:center;justify-content:center;border:2px solid #fff;animation:pop .5s var(--e) both}
+.k.sd .ck{display:flex}
+.kt{font-size:13px;font-weight:800;color:var(--ink);line-height:1.2}
+.k.sw .kt{color:#9ca3af}
+.ks{font-size:11px;color:var(--mut);margin-top:3px;line-height:1.3}
+.kn{display:inline-block;margin-top:6px;font-size:10px;font-weight:800;letter-spacing:.6px;color:#fff;background:var(--g);padding:2px 9px;border-radius:20px;animation:o2blink 1.4s ease-in-out infinite}
+@keyframes o2blink{50%{opacity:.55}}
+.k:not(:last-child)::after{content:"";position:absolute;top:41px;right:-15px;width:14px;height:4px;border-radius:3px;background:#e5e7eb}
+.k.sd:not(:last-child)::after{background:linear-gradient(90deg,var(--c),#16a34a);background-size:200% 100%;animation:o2flow 1.4s linear infinite}
+@keyframes o2flow{to{background-position:-200% 0}}
+@media(max-width:700px){
+  .k5{grid-template-columns:1fr;gap:12px}
+  .k{display:grid;grid-template-columns:56px 1fr;gap:0 12px;text-align:left;align-items:center;padding:10px 12px}
+  .ki{margin:0;grid-row:span 3}
+  .kn{justify-self:start}
+  .k:not(:last-child)::after{right:auto;left:39px;top:100%;width:4px;height:12px}
+}
+</style>
+<script>
+o2Timeline=function(o){
+  const paid=o.pay_status==='paid',cash=o.pay_method==='Cash',done=o.status==='done',
+    fmt=t=>t?new Date(t).toLocaleString(undefined,{hour:'2-digit',minute:'2-digit',day:'numeric',month:'short'}):'',
+    viewed=!!(o.viewed_at||o.started_at||done),started=!!(o.started_at||done);
+  const S=[
+    [true,'🧾','Order placed',fmt(o.created_at)||'Received','#2563eb','#60a5fa'],
+    [viewed,'👀','Admin viewed',viewed?fmt(o.viewed_at):'Waiting for the shop','#7c3aed','#a78bfa'],
+    [started,'▶️','Print started',started?fmt(o.started_at):'Not started yet','#f59e0b','#fb923c'],
+    [done,'✅','Print completed',done?fmt(o.done_at):(started?'Printing…':'Waiting'),'#16a34a','#4ade80'],
+    [paid,'💰',cash?'Cash received':'Payment received',paid?[fmt(o.paid_at),rs(o.paid_amount!=null?o.paid_amount:o.amount)].filter(Boolean).join(' · '):(cash?'Pay '+rs(o.amount)+' at counter':'Pay '+rs(o.amount)+' by QR'),'#ec4899','#f472b6']];
+  let now=-1;S.forEach((s,i)=>{if(!s[0]&&now<0)now=i});
+  return `<div class="k5">${S.map((s,i)=>`<div class="k ${s[0]?'sd':i===now?'sn':'sw'}" style="--c:${s[4]};--g:linear-gradient(135deg,${s[4]},${s[5]})"><div class="ki"><span class="ig">${s[1]}</span><b class="ck">✓</b></div><div class="kt">${s[2]}</div><div class="ks">${esc(s[3])}</div>${!s[0]&&i===now?'<span class="kn">IN PROGRESS</span>':''}</div>`).join('')}</div>`};
+</script>
 </body></html>
