@@ -2845,7 +2845,7 @@ adminView=function(){const r=_avLo.apply(this,arguments);
 .seg button.on,.tabs button.on{box-shadow:0 3px 0 #93b8f8}
 .seg button:active,.tabs button:active{transform:translateY(2px);box-shadow:0 1px 0 #dbe6fb}
 /* icons */
-[data-ic]::before{content:"";width:18px;height:18px;flex:none;background:currentColor;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
+[data-ic]:not([data-ic="none"])::before{content:"";width:18px;height:18px;flex:none;background:currentColor;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
 .btn.sm[data-ic]::before{width:16px;height:16px}
 </style>
 <script>
@@ -2968,5 +2968,28 @@ adminView=function(){const r=_avLo.apply(this,arguments);
     rows.forEach((el,i)=>setTimeout(()=>{el.classList.add('ok');const s=el.querySelector('.us');if(s)s.textContent='Uploaded'},i*180));
     setTimeout(()=>rows.forEach(el=>el.classList.add('fade')),2800);setTimeout(()=>rows.forEach(el=>el.remove()),3400)}
 })();
+</script>
+<!-- PH-AUTHBTN: premium sign-in buttons -->
+<style>
+[data-ic="login"]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3'/%3E%3C/svg%3E")}
+[data-ic="userplus"]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='8' r='4'/%3E%3Cpath d='M2 21a7 7 0 0 1 14 0M19 8v6M16 11h6'/%3E%3C/svg%3E")}
+[data-ic="mail"]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='14' rx='2'/%3E%3Cpath d='M3 7l9 6 9-6'/%3E%3C/svg%3E")}
+[data-ic="shield"]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z'/%3E%3Cpath d='M9 12l2 2 4-4'/%3E%3C/svg%3E")}
+[data-ic="back"]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19 12H5M11 6l-6 6 6 6'/%3E%3C/svg%3E")}
+#authbtn{min-height:54px;font-size:16px;border-radius:999px;color:#fff;border:0;background:linear-gradient(180deg,#2e8bff,#0b63f6);box-shadow:0 14px 24px -10px rgba(11,99,246,.7),inset 0 1px 0 rgba(255,255,255,.4)}
+#authbtn:hover{box-shadow:0 18px 28px -10px rgba(11,99,246,.8),inset 0 1px 0 rgba(255,255,255,.4)}
+#authbtn[data-ic]::before{transition:transform .2s}#authbtn:hover::before{transform:translateX(4px)}
+#authbtn:disabled{opacity:1;filter:saturate(.75)}
+#authbtn:disabled::before{animation:rot .9s linear infinite;background:none;-webkit-mask:none;mask:none;border:3px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%}
+.bt .btn.out{border-radius:999px;min-height:52px;background:#f4f6fa;color:#0f172a;border:1px solid #dfe5ef;box-shadow:inset 0 2px 4px #fff,0 2px 6px rgba(15,23,42,.05)}
+.bt .btn.out:hover{background:#fff;border-color:#2874f0;color:#1d4ed8}
+</style>
+<script>
+const _avAuth=authView;
+authView=function(){_avAuth.apply(this,arguments);
+  const set=(el,ic)=>{if(el)el.setAttribute('data-ic',ic)},t=el=>((el&&el.textContent)||'').toLowerCase();
+  const a=document.getElementById('authbtn'),o=document.querySelector('.bt .btn.out');
+  if(a)set(a,/reset/.test(t(a))?'mail':/admin/.test(t(a))?'shield':/sign/.test(t(a))?'userplus':'login');
+  if(o)set(o,/back/.test(t(o))?'back':'userplus')};
 </script>
 </body></html>
