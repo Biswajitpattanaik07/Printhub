@@ -3394,4 +3394,41 @@ renderOrders=function(){_ro.apply(this,arguments);
 @keyframes a-spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.sd .dots::before,.sd .mi,.sd .mi::before,#bnav .bi svg{animation:none!important}}
 </style>
+<!-- PH-V11: personal UPI ID = shop scanner or copy ID, no app link -->
+<style>
+.upq img{width:200px;max-width:100%;height:auto!important;display:block;margin:0 auto}
+.upq b{display:block;text-align:center;margin-top:6px;color:#0f1111}
+</style>
+<script>
+(function(){
+const BIZ='';
+if(BIZ)return;
+const s=document.createElement('style');
+s.textContent='button[onclick*="openUpi("],#qr .bcn,.upfb{display:none!important}';
+document.head.appendChild(s);
+const Q=window.QRCode;
+if(Q){
+ window.QRCode=function(el,o){
+  const t=o&&typeof o.text==='string'?o.text:'';
+  if(!t.startsWith('upi://'))return new Q(el,o);
+  const am=new URLSearchParams(t.split('?')[1]).get('am');
+  const note=am?'<b>Type '+rs(am)+' in your UPI app</b>':'';
+  const box=document.createElement('div');box.className='upq';el.appendChild(box);
+  if(cfg.qr)box.innerHTML='<img src="'+esc(cfg.qr)+'" alt="Shop scanner">';
+  else{const d=document.createElement('div');box.appendChild(d);
+   new Q(d,Object.assign({},o,{text:'upi://pay?pa='+cfg.upi+'&pn='+encodeURIComponent(cfg.owner)+'&cu=INR'}))}
+  box.insertAdjacentHTML('beforeend',note);
+  return {};
+ };
+ Object.assign(window.QRCode,Q);
+}
+})();
+</script>
+
+<!-- PH-V12: admin screen clean-up -->
+<style>
+#tb .ot .ft td[data-l="Amount"] b{color:#0f1111}
+#tb tr.dt .bcc{display:none}
+@media(min-width:821px){.sd{overflow-x:hidden}.sd .aam{width:100%;box-sizing:border-box}}
+</style>
 </body></html>
