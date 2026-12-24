@@ -3364,4 +3364,34 @@ renderOrders=function(){_ro.apply(this,arguments);
 };
 })();
 </script>
+<!-- PH-V10: animated icons -->
+<style>
+/* three dots move in a wave, then turn into a close mark */
+.sd .dots{font-size:0!important;position:relative}
+.sd .dots::before{content:"";width:6px;height:6px;border-radius:50%;background:#ffe500;box-shadow:0 -10px 0 #60a5fa,0 10px 0 #f472b6;animation:a-dots 1.6s ease-in-out infinite}
+.sd.open .dots::before{content:"\2715";width:auto;height:auto;background:none;box-shadow:none;color:#fff;font-size:22px;animation:a-turn .35s ease-out}
+@keyframes a-dots{0%,100%{box-shadow:0 -10px 0 #60a5fa,0 10px 0 #f472b6;transform:none}50%{box-shadow:0 -13px 0 #60a5fa,0 13px 0 #f472b6;transform:scale(1.25)}}
+@keyframes a-turn{from{transform:rotate(-180deg) scale(.3)}}
+/* menu slides in one by one */
+.sd.open .sdt .mi{animation:a-in .4s cubic-bezier(.22,1,.36,1) backwards}
+.sd.open .sdt .mi:nth-child(2){animation-delay:.05s}.sd.open .sdt .mi:nth-child(3){animation-delay:.1s}.sd.open .sdt .mi:nth-child(4){animation-delay:.15s}.sd.open .sdt .mi:nth-child(5){animation-delay:.2s}.sd.open .sdt .mi:nth-child(6){animation-delay:.25s}
+@keyframes a-in{from{opacity:0;transform:translateY(-14px) scale(.85)}}
+/* each icon has its own movement */
+.sd .mi.ico-orders::before{animation:a-wig 2.4s ease-in-out infinite}
+.sd .mi.ico-folder::before{animation:a-hop 2.2s ease-in-out infinite}
+.sd .mi.ico-chart::before{animation:a-grow 2s ease-in-out infinite;transform-origin:bottom}
+.sd .mi.ico-users::before{animation:a-beat 1.8s ease-in-out infinite}
+.sd .mi.ico-cap::before{animation:a-wig 2s .4s ease-in-out infinite}
+.sd .mi.ico-gear::before{animation:a-spin 4s linear infinite}
+/* student bottom bar */
+#bnav a.on .bi svg{animation:a-hop 1.8s ease-in-out infinite}
+#bnav a.up .bi svg{animation:a-beat 1.6s ease-in-out infinite}
+#bnav a:active .bi{transform:scale(.85)}
+@keyframes a-wig{0%,60%,100%{transform:rotate(0)}70%{transform:rotate(-16deg)}80%{transform:rotate(14deg)}90%{transform:rotate(-7deg)}}
+@keyframes a-hop{0%,60%,100%{transform:translateY(0)}75%{transform:translateY(-6px)}88%{transform:translateY(1px)}}
+@keyframes a-grow{50%{transform:scaleY(.65)}}
+@keyframes a-beat{50%{transform:scale(1.22)}}
+@keyframes a-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.sd .dots::before,.sd .mi,.sd .mi::before,#bnav .bi svg{animation:none!important}}
+</style>
 </body></html>
