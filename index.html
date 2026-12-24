@@ -3402,4 +3402,24 @@ renderOrders=function(){_ro.apply(this,arguments);
 </style>
 <!-- PH-V13: only the amount QR -->
 <style>.upfb,button[onclick*="openUpi("]{display:none!important}</style>
+<!-- PH-V14: Windows/desktop file table that fits the screen -->
+<style>
+@media(min-width:1101px){
+ #tb tr.dt .ft{border:1px solid #dbe6fb;border-radius:12px;background:#fff;overflow-x:auto}
+ #tb tr.dt .ft table{display:table!important;width:100%!important;min-width:0!important;table-layout:auto;font-size:12px}
+ #tb tr.dt .ft table thead{display:table-header-group!important}
+ #tb tr.dt .ft table tbody{display:table-row-group!important}
+ #tb tr.dt .ft table tfoot,#tb tr.dt .ft table tfoot.hid{display:table-footer-group!important}
+ #tb tr.dt .ft table thead tr,#tb tr.dt .ft table tbody tr,#tb tr.dt .ft table tfoot tr{display:table-row!important;border:0;margin:0;padding:0}
+ #tb tr.dt .ft table th{padding:8px 5px;white-space:normal}
+ #tb tr.dt .ft table tbody tr td[data-l],#tb tr.dt .ft table tfoot tr td{display:table-cell!important;width:auto!important;min-width:0!important;padding:8px 5px!important;border:0;border-bottom:1px solid #eef2ff!important;vertical-align:middle;text-align:left}
+ #tb tr.dt .ft table tbody tr td::before,#tb tr.dt .ft table tfoot tr td::before{display:none!important}
+ #tb tr.dt .ft table td.fn{font-size:12px;max-width:220px!important;overflow-wrap:anywhere}
+ #tb tr.dt .ft table .lv>br{display:inline}
+ #tb tr.dt .ft table .lv>br+small{margin-left:0;display:inline-block}
+ #tb tr.dt .ft table td .lv,#tb tr.dt .ft table td .dg{display:flex!important;flex-direction:column;align-items:flex-start;gap:6px}
+ #tb tr.dt .ft table td[data-l="Pages to print"] .lv,#tb tr.dt .ft table td.fn .lv{display:block!important}
+ #tb tr.dt .ft table .btn{width:auto!important;padding:6px 9px;min-height:32px;font-size:12px;white-space:nowrap}
+}
+</style>
 </body></html>
