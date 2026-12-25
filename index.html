@@ -3809,4 +3809,7 @@ async function run(list){
 new MutationObserver(()=>document.querySelectorAll('.rv-list').forEach(run)).observe(document.body,{childList:true,subtree:true});
 })();
 </script>
+
+<!-- PH-V34: loading screen covers header and bottom bar -->
+<style>#splash{z-index:3000!important}</style>
 </body></html>
