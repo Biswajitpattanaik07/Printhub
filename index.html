@@ -3524,7 +3524,7 @@ MIT License, Copyright (c) narmesh_sah (Narmesh Kumar Sah)
 <script>
 (function(){
 /* paste your profile links between the quotes */
-const LINKS={tw:'',ig:'',li:'',gh:''};
+const LINKS={tw:'',ig:'',li:'https://www.linkedin.com/in/biswajit-pattanaik-3586b82b3',gh:'https://github.com/Biswajitpa'};
 const D={
 tw:'M22 4.01c-1 .49-1.98.689-3 .99-1.121-1.265-2.783-1.335-4.38-.737S11.977 6.323 12 8v1c-3.245.083-6.135-1.395-8-4 0 0-4.182 7.433 4 11-1.872 1.247-3.739 2.088-6 2 3.308 1.803 6.913 2.423 10.034 1.517 3.58-1.04 6.522-3.723 7.651-7.742a13.84 13.84 0 0 0 .497-3.753C20.18 7.773 21.692 5.25 22 4.009z',
 ig:'M16.98 0a6.9 6.9 0 0 1 5.08 1.98A6.94 6.94 0 0 1 24 7.02v9.96c0 2.08-.68 3.87-1.98 5.13A7.14 7.14 0 0 1 16.94 24H7.06a7.06 7.06 0 0 1-5.03-1.89A6.96 6.96 0 0 1 0 16.94V7.02C0 2.8 2.8 0 7.02 0h9.96zm.05 2.23H7.06c-1.45 0-2.7.43-3.53 1.25a4.82 4.82 0 0 0-1.3 3.54v9.92c0 1.5.43 2.7 1.3 3.58a5 5 0 0 0 3.53 1.25h9.88a5 5 0 0 0 3.53-1.25 4.73 4.73 0 0 0 1.4-3.54V7.02a5 5 0 0 0-1.3-3.49 4.82 4.82 0 0 0-3.54-1.3zM12 5.76c3.39 0 6.2 2.8 6.2 6.2a6.2 6.2 0 0 1-12.4 0 6.2 6.2 0 0 1 6.2-6.2zm0 2.22a3.99 3.99 0 0 0-3.97 3.97A3.99 3.99 0 0 0 12 15.92a3.99 3.99 0 0 0 3.97-3.97A3.99 3.99 0 0 0 12 7.98z',
@@ -3555,6 +3555,155 @@ function place(){
 }
 new MutationObserver(place).observe(document.body,{childList:true,subtree:true});
 place();
+})();
+</script>
+<!-- PH-V27: student reviews -->
+<style>
+.rv-pick{display:flex;gap:6px}.rv-pick button{border:0;background:none;font-size:34px;line-height:1;color:#cbd5e1;cursor:pointer;padding:2px;transition:transform .15s}
+.rv-pick button.on{color:#f59e0b;transform:scale(1.15)}.rv-s{color:#f59e0b;letter-spacing:2px}
+.rv-item{border-top:1px solid #eef2ff;padding:10px 0;overflow-wrap:anywhere}
+</style>
+<script>
+(function(){
+const stars=n=>'★'.repeat(n)+'☆'.repeat(5-n);
+async function load(box,admin){
+ const list=box.querySelector('.rv-list');
+ const {data,error}=await db.from('reviews').select('*').order('created_at',{ascending:false}).limit(admin?200:20);
+ if(!list.isConnected)return;
+ if(error){list.textContent=admin?'Run the reviews SQL in Supabase first. ('+error.message+')':'Reviews are not available right now.';return}
+ const avg=data.length?(data.reduce((s,r)=>s+r.rating,0)/data.length).toFixed(1):'';
+ list.innerHTML=(data.length?'<p><b>'+avg+' / 5</b> from '+data.length+' review'+(data.length>1?'s':'')+'</p>':'<p class="mut">No reviews yet.</p>')
+  +data.map(r=>'<div class="rv-item"><b>'+esc(r.name||'Student')+'</b> <span class="rv-s">'+stars(r.rating)+'</span><div>'+esc(r.body)+'</div><small class="mut">'+new Date(r.created_at).toLocaleDateString()+'</small>'
+  +(admin?' <button class="btn sm del" data-id="'+esc(r.id)+'">Delete</button>':'')+'</div>').join('');
+ if(admin){list.querySelectorAll('[data-id]').forEach(b=>b.onclick=async()=>{if(!confirm('Delete this review?'))return;
+   const {error}=await db.from('reviews').delete().eq('id',b.dataset.id);if(error)return toast(error.message);load(box,true)});return}
+ const mine=data.find(r=>r.user_id===user.id);
+ if(mine){box.querySelector('textarea').value=mine.body;box.pick(mine.rating)}
+}
+const _sv=studentView;
+studentView=function(){_sv.apply(this,arguments);
+ app.insertAdjacentHTML('beforeend','<div class="card" id="rvCard"><h2>Write a review</h2><div class="rv-pick">'+[1,2,3,4,5].map(n=>'<button type="button" data-n="'+n+'" aria-label="'+n+' stars">★</button>').join('')+'</div><textarea rows="3" maxlength="500" placeholder="How was your printing experience?"></textarea><button class="btn" data-send>Submit review</button><div class="rv-list">Loading…</div></div>');
+ const box=$('#rvCard');let rating=0;
+ box.pick=n=>{rating=n;box.querySelectorAll('[data-n]').forEach(b=>b.classList.toggle('on',+b.dataset.n<=n))};
+ box.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>box.pick(+b.dataset.n));
+ box.querySelector('[data-send]').onclick=async e=>{
+  const body=box.querySelector('textarea').value.trim();
+  if(!rating)return toast('Tap a star to rate');if(body.length<3)return toast('Please write a few words');
+  const btn=e.currentTarget;btn.disabled=true;
+  const {error}=await db.from('reviews').upsert({user_id:user.id,rating,body},{onConflict:'user_id'});
+  btn.disabled=false;if(error){console.error(error);return toast('Could not save your review. Please try later.')}
+  toast('Thank you for your review!');load(box)};
+ load(box);
+};
+const _av=adminView;
+adminView=function(){const r=_av.apply(this,arguments);
+ const ac=document.querySelector('.ac');
+ if(atab==='overview'&&ac&&!$('#rvAdm')){ac.insertAdjacentHTML('beforeend','<div class="card" id="rvAdm"><h2>Student reviews</h2><div class="rv-list">Loading…</div></div>');load($('#rvAdm'),true)}
+ return r};
+})();
+</script>
+<!-- PH-V28: shop rating card
+From Uiverse.io by ahmedyasserdev - https://uiverse.io/ahmedyasserdev/lucky-jellyfish-37
+MIT License, Copyright (c) ahmedyasserdev (Ahmed Yasser)
+-->
+<style>
+.rt-card{max-width:20rem;overflow:hidden;background:#fff;border:1px solid #e5e7eb;border-radius:.75rem;box-shadow:0 4px 6px -1px rgba(0,0,0,.1),0 2px 4px -2px rgba(0,0,0,.1);transition:all .5s;position:relative;margin:0 0 16px}
+.rt-card:hover{box-shadow:0 10px 15px -3px rgba(0,0,0,.1),0 4px 6px -4px rgba(0,0,0,.1);transform:scale(1.05)}
+.rt-glow{position:absolute;inset:0;background:linear-gradient(to bottom right,#f3f4f6,#fff);opacity:0;transition:opacity .5s;filter:blur(12px)}
+.rt-card:hover .rt-glow{opacity:.3}
+.rt-in{padding:1.5rem;position:relative;z-index:10}
+.rt-title{margin:0;font-size:1.25rem;line-height:1.75rem;font-weight:600;color:#1f2937}
+.rt-text{margin:.5rem 0 0;color:#4b5563}
+.rt-row{display:flex;align-items:center;margin-top:1rem;color:#4b5563}
+.rt-row svg{width:1.5rem;height:1.5rem;fill:currentColor;color:#eab308}
+.rt-row span{margin-left:.5rem}#rvCard .rv-list>p:not(.mut){display:none}
+</style>
+<script>
+(function(){
+async function draw(card){
+ const {data,error}=await db.from('reviews').select('rating');
+ const out=card.querySelector('.rt-row span');if(error||!out)return;
+ const n=data.length;
+ out.textContent=n?(data.reduce((s,r)=>s+r.rating,0)/n).toFixed(1)+' ('+n+' review'+(n>1?'s':'')+')':'No reviews yet';
+}
+const _sv=studentView;
+studentView=function(){_sv.apply(this,arguments);
+ const box=$('#rvCard');if(!box||box.querySelector('.rt-card'))return;
+ box.querySelector('.rv-pick').insertAdjacentHTML('beforebegin','<div class="rt-card"><div class="rt-glow"></div><div class="rt-in"><p class="rt-title">'+esc(SHOP_NAME)+' Printing</p><p class="rt-text">Upload your files, choose your print type and collect without the queue. Colour, B&amp;W and both-side printing for students.</p><div class="rt-row"><svg viewBox="0 0 24 24"><path d="M0 0h24v24H0z" fill="none"/><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg><span>Loading…</span></div></div></div>');
+ const card=box.querySelector('.rt-card');
+ new MutationObserver(()=>draw(card)).observe(box.querySelector('.rv-list'),{childList:true});
+ draw(card);
+};
+})();
+</script>
+<!-- PH-V29: review cards
+From Uiverse.io by sudhucodes - https://uiverse.io/sudhucodes/brown-puma-82
+MIT License, Copyright (c) sudhucodes (SudhuCodes - Sudhanshu Kumar)
+-->
+<style>
+.rv-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:16px;margin-top:16px;align-items:start}
+.rv-list>p{grid-column:1/-1;margin:0}
+.sc-card{box-sizing:border-box;max-width:24rem;width:100%;border:1px solid #d1d5db;border-radius:.5rem;box-shadow:0 10px 15px -3px rgba(0,0,0,.1),0 4px 6px -4px rgba(0,0,0,.1);background:#fff;padding:1.5rem;display:flex;flex-direction:column;gap:1rem}
+.sc-top{display:flex;align-items:center;gap:1rem}
+.sc-av{height:3rem;width:3rem;flex:none;display:flex;align-items:center;justify-content:center;background:#ef4444;color:#fff;font-size:1.125rem;font-weight:600;border-radius:9999px}
+.sc-name{color:#111827;font-weight:500}.sc-role{color:#4b5563;font-size:.875rem}
+.sc-stars{display:flex;color:#ef4444;font-size:1.25rem}
+.sc-text{margin:0;color:#374151;overflow-wrap:anywhere}
+.sc-text.cut{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.sc-more{align-self:flex-start;border:0;background:none;padding:0;color:#ef4444;font:500 1rem inherit;cursor:pointer}.sc-more:hover{text-decoration:underline}
+.sc-ph{border-style:dashed;box-shadow:none}.sc-ph .sc-av{background:#fecaca}.sc-ph .sc-stars{color:#d1d5db}
+#rvCard textarea{width:100%;box-sizing:border-box;border-radius:.5rem;border:1px solid #d1d5db;margin:10px 0;min-height:96px}
+#rvCard textarea::placeholder{color:#9ca3af}
+</style>
+<script>
+(function(){
+const make=(initials,name,role,stars,text)=>{const c=document.createElement('div');c.className='sc-card';
+ c.innerHTML='<div class="sc-top"><div class="sc-av"></div><div><div class="sc-name"></div><div class="sc-role"></div></div></div><div class="sc-stars"></div><p class="sc-text"></p>';
+ [['.sc-av',initials],['.sc-name',name],['.sc-role',role],['.sc-stars',stars],['.sc-text',text]].forEach(([q,v])=>c.querySelector(q).textContent=v);return c};
+function run(){
+ const t=document.querySelector('#rvCard textarea');
+ const hint='Tell other students about print quality, speed and service…';
+ if(t&&!t.dataset.type)t.placeholder=hint;
+ document.querySelectorAll('.rv-item').forEach(el=>{
+  const name=el.querySelector('b').textContent,text=el.querySelector('div').textContent;
+  const ini=name.trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase()||'S';
+  const c=make(ini,name,'Student · '+el.querySelector('small').textContent,el.querySelector('.rv-s').textContent,text);
+  if(text.length>120){const p=c.querySelector('.sc-text'),m=document.createElement('button');p.classList.add('cut');
+   m.type='button';m.className='sc-more';m.textContent='Read more';m.onclick=()=>{m.textContent=p.classList.toggle('cut')?'Read more':'Read less'};c.appendChild(m)}
+  const del=el.querySelector('[data-id]');if(del)c.appendChild(del);
+  el.replaceWith(c)});
+ document.querySelectorAll('.rv-list').forEach(l=>{
+  if(!l.querySelector('.sc-card')&&l.querySelector('p.mut')){const c=make('?','Your name','Student','★★★★★','Your review will appear here. Be the first to share your experience!');c.classList.add('sc-ph');l.appendChild(c)}});
+}
+new MutationObserver(run).observe(document.body,{childList:true,subtree:true});
+run();
+})();
+</script>
+<!-- PH-V31: animated review hint and submit button -->
+<style>
+#rvCard textarea{animation:br31 2.4s ease-in-out infinite;transition:transform .2s}
+#rvCard textarea:focus{animation:none;transform:translateY(-2px);border-color:#4f46e5;box-shadow:0 0 0 4px rgba(79,70,229,.18),0 12px 24px -12px rgba(79,70,229,.5)}
+#rvCard [data-send]{background:linear-gradient(110deg,#2874f0,#7c3aed,#ec4899,#2874f0)!important;background-size:300% 100%!important;color:#fff!important;border:0!important;border-radius:999px!important;min-height:50px;padding:0 30px!important;box-shadow:0 12px 22px -8px rgba(124,58,237,.7)!important;animation:gr31 4s linear infinite,bt31 2s ease-in-out infinite}
+#rvCard [data-send]:hover{animation:gr31 1.2s linear infinite;transform:translateY(-3px) scale(1.05)}
+#rvCard [data-send]:active{transform:scale(.95)}
+#rvCard [data-send]::before{content:"";display:inline-block;vertical-align:middle;width:20px;height:20px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M2 21l21-9L2 3v7l15 2-15 2z'/%3E%3C/svg%3E") center/contain no-repeat!important;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M2 21l21-9L2 3v7l15 2-15 2z'/%3E%3C/svg%3E") center/contain no-repeat!important;animation:fl31 1.6s ease-in-out infinite}
+@keyframes br31{50%{border-color:#7c3aed;box-shadow:0 0 0 4px rgba(124,58,237,.1)}}
+@keyframes gr31{to{background-position:-300% 0}}
+@keyframes bt31{50%{transform:translateY(-4px)}}
+@keyframes fl31{0%,100%{transform:translateX(0)}50%{transform:translate(5px,-2px) rotate(-10deg)}}
+@media(prefers-reduced-motion:reduce){#rvCard textarea,#rvCard [data-send],#rvCard [data-send]::before{animation:none!important}}
+</style>
+<script>
+(function(){
+if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+const S=['How was the print quality?','Were your prints ready on time?','Tell other students about the service…'];
+let i=0,n=0,dir=1;
+setInterval(()=>{const t=document.querySelector('#rvCard textarea');if(!t)return;
+ t.dataset.type='1';n+=dir;
+ t.placeholder=S[i].slice(0,Math.min(n,S[i].length))+'|';
+ if(n>S[i].length+20)dir=-1;
+ if(n<=0){dir=1;i=(i+1)%S.length}
+},70);
 })();
 </script>
 <!-- PH-V17: receipt printer animation after ordering -->
@@ -3632,49 +3781,32 @@ thanks=function(o){_th.apply(this,arguments);const box=document.getElementById('
 })();
 </script>
 
-<!-- PH-V27: student reviews -->
-<style>
-.rv-pick{display:flex;gap:6px}.rv-pick button{border:0;background:none;font-size:34px;line-height:1;color:#cbd5e1;cursor:pointer;padding:2px;transition:transform .15s}
-.rv-pick button.on{color:#f59e0b;transform:scale(1.15)}.rv-s{color:#f59e0b;letter-spacing:2px}
-.rv-item{border-top:1px solid #eef2ff;padding:10px 0;overflow-wrap:anywhere}
-</style>
+<!-- PH-V32: user details on review cards (admin sees all, student sees own) -->
+<style>.sc-det{border-top:1px dashed #d1d5db;padding-top:10px;color:#4b5563;font-size:.875rem;overflow-wrap:anywhere}</style>
 <script>
 (function(){
-const stars=n=>'★'.repeat(n)+'☆'.repeat(5-n);
-async function load(box,admin){
- const list=box.querySelector('.rv-list');
- const {data,error}=await db.from('reviews').select('*').order('created_at',{ascending:false}).limit(admin?200:20);
- if(!list.isConnected)return;
- if(error){list.textContent=admin?'Run the reviews SQL in Supabase first. ('+error.message+')':'Reviews are not available right now.';return}
- const avg=data.length?(data.reduce((s,r)=>s+r.rating,0)/data.length).toFixed(1):'';
- list.innerHTML=(data.length?'<p><b>'+avg+' / 5</b> from '+data.length+' review'+(data.length>1?'s':'')+'</p>':'<p class="mut">No reviews yet.</p>')
-  +data.map(r=>'<div class="rv-item"><b>'+esc(r.name||'Student')+'</b> <span class="rv-s">'+stars(r.rating)+'</span><div>'+esc(r.body)+'</div><small class="mut">'+new Date(r.created_at).toLocaleDateString()+'</small>'
-  +(admin?' <button class="btn sm del" data-id="'+esc(r.id)+'">Delete</button>':'')+'</div>').join('');
- if(admin){list.querySelectorAll('[data-id]').forEach(b=>b.onclick=async()=>{if(!confirm('Delete this review?'))return;
-   const {error}=await db.from('reviews').delete().eq('id',b.dataset.id);if(error)return toast(error.message);load(box,true)});return}
- const mine=data.find(r=>r.user_id===user.id);
- if(mine){box.querySelector('textarea').value=mine.body;box.pick(mine.rating)}
+function add(card,d){
+ const [c,r]=String(d.class||'').split(' | ');
+ const box=document.createElement('div');box.className='sc-det';
+ [['Class',r?c:(/^\d{6,}$/.test(c)?'':c)],['Reg. no',r||(/^\d{6,}$/.test(c)?c:'')]].forEach(([k,v])=>{
+  const l=document.createElement('div');l.textContent=k+': '+(v||'Not added');box.appendChild(l)});
+ card.querySelector('.sc-text').after(box);
 }
-const _sv=studentView;
-studentView=function(){_sv.apply(this,arguments);
- app.insertAdjacentHTML('beforeend','<div class="card" id="rvCard"><h2>Write a review</h2><div class="rv-pick">'+[1,2,3,4,5].map(n=>'<button type="button" data-n="'+n+'" aria-label="'+n+' stars">★</button>').join('')+'</div><textarea rows="3" maxlength="500" placeholder="How was your printing experience?"></textarea><button class="btn" data-send>Submit review</button><div class="rv-list">Loading…</div></div>');
- const box=$('#rvCard');let rating=0;
- box.pick=n=>{rating=n;box.querySelectorAll('[data-n]').forEach(b=>b.classList.toggle('on',+b.dataset.n<=n))};
- box.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>box.pick(+b.dataset.n));
- box.querySelector('[data-send]').onclick=async e=>{
-  const body=box.querySelector('textarea').value.trim();
-  if(!rating)return toast('Tap a star to rate');if(body.length<3)return toast('Please write a few words');
-  const btn=e.currentTarget;btn.disabled=true;
-  const {error}=await db.from('reviews').upsert({user_id:user.id,rating,body},{onConflict:'user_id'});
-  btn.disabled=false;if(error){console.error(error);return toast('Could not save your review. Please try later.')}
-  toast('Thank you for your review!');load(box)};
- load(box);
-};
-const _av=adminView;
-adminView=function(){const r=_av.apply(this,arguments);
- const ac=document.querySelector('.ac');
- if(atab==='overview'&&ac&&!$('#rvAdm')){ac.insertAdjacentHTML('beforeend','<div class="card" id="rvAdm"><h2>Student reviews</h2><div class="rv-list">Loading…</div></div>');load($('#rvAdm'),true)}
- return r};
+async function run(list){
+ const cards=[...list.querySelectorAll('.sc-card:not(.sc-ph)')];
+ if(!cards.length||cards.every(c=>c.dataset.det))return;
+ cards.forEach(c=>c.dataset.det='1');
+ const {data}=await db.from('reviews').select('user_id').order('created_at',{ascending:false}).limit(200);
+ if(!data)return;
+ let all={};
+ if(isAdmin(user)){const res=await db.rpc('ph_review_users');
+  if(res.error){console.error(res.error);return toast('Run the review details SQL in Supabase first.')}
+  (res.data||[]).forEach(u=>all[u.user_id]=u)}
+ cards.forEach((c,i)=>{const id=data[i]&&data[i].user_id;
+  const d=all[id]||(id===user.id?Object.assign({email:user.email},user.user_metadata):null);
+  if(d&&c.isConnected&&!c.querySelector('.sc-det'))add(c,d)});
+}
+new MutationObserver(()=>document.querySelectorAll('.rv-list').forEach(run)).observe(document.body,{childList:true,subtree:true});
 })();
 </script>
 </body></html>
