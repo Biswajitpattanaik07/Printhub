@@ -3706,6 +3706,161 @@ setInterval(()=>{const t=document.querySelector('#rvCard textarea');if(!t)return
 },70);
 })();
 </script>
+<!-- PH-V34: loading screen covers header and bottom bar -->
+<style>#splash{z-index:3000!important}</style>
+<!-- PH-V35: polished popups and review thank-you -->
+<style>
+#mdl,#upl,#dvPop,#tyPop{background:rgba(15,23,42,.6)!important;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:pf35 .2s ease-out}
+#mdl .mb,#upl .ub{border-radius:20px!important;border:1px solid #e5e7eb;box-shadow:0 30px 60px -20px rgba(15,23,42,.55);animation:pu35 .35s cubic-bezier(.22,1,.36,1)}
+#mdl .mb h3{font-weight:700;color:#0f172a;border-bottom:1px solid #eef2f7;padding-bottom:12px}
+#toast{font-weight:600;border:1px solid rgba(255,255,255,.14)}
+#tyPop{position:fixed;inset:0;z-index:2300;display:flex;padding:16px}
+.ty-box{margin:auto;width:100%;max-width:340px;box-sizing:border-box;background:#fff;border-radius:24px;padding:32px 24px 24px;text-align:center;box-shadow:0 30px 60px -20px rgba(15,23,42,.55);animation:pu35 .4s cubic-bezier(.34,1.56,.64,1)}
+.ty-ok{width:72px;height:72px;margin:0 auto 16px;border-radius:50%;background:#dcfce7;color:#16a34a;display:flex;align-items:center;justify-content:center;animation:po35 .5s .15s cubic-bezier(.34,1.8,.64,1) backwards}
+.ty-ok svg{width:36px;height:36px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:30;animation:dr35 .5s .35s ease-out backwards}
+.ty-box h3{margin:0 0 8px;font-size:22px;color:#0f172a}.ty-box p{margin:0 0 12px;color:#64748b;line-height:1.5}
+.ty-st{color:#f59e0b;font-size:26px;letter-spacing:4px;margin-bottom:18px}
+.ty-btn{width:100%;min-height:48px;border:0;border-radius:14px;background:#2563eb;color:#fff;font:600 15px inherit;cursor:pointer}
+@keyframes pf35{from{opacity:0}}
+@keyframes pu35{from{opacity:0;transform:translateY(24px) scale(.95)}}
+@keyframes po35{from{transform:scale(0)}}
+@keyframes dr35{from{stroke-dashoffset:30}}
+@media(prefers-reduced-motion:reduce){#mdl,#upl,#dvPop,#tyPop,#mdl .mb,#upl .ub,.ty-box,.ty-ok,.ty-ok svg{animation:none!important}}
+</style>
+<script>
+(function(){
+const t=document.getElementById('toast');if(!t)return;
+const close=()=>document.getElementById('tyPop')?.remove();
+function open(){
+ close();t.classList.remove('show');
+ const n=document.querySelectorAll('#rvCard .rv-pick button.on').length;
+ const p=document.createElement('div');p.id='tyPop';
+ p.innerHTML='<div class="ty-box" role="dialog" aria-modal="true" aria-labelledby="tyH"><div class="ty-ok"><svg viewBox="0 0 24 24"><path d="M4 12l5 5 11-11"/></svg></div><h3 id="tyH">Thank you!</h3><p>Your review has been saved. It helps other students and our shop.</p><div class="ty-st">'+'★'.repeat(n)+'</div><button type="button" class="ty-btn">Done</button></div>';
+ p.onclick=e=>{if(e.target===p||e.target.closest('.ty-btn'))close()};
+ document.body.appendChild(p);p.querySelector('.ty-btn').focus();
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+new MutationObserver(()=>{if(t.textContent.trim()==='Thank you for your review!')open()}).observe(t,{childList:true,characterData:true,subtree:true});
+})();
+</script>
+
+<!-- PH-V36: soft login and sign-up form
+From Uiverse.io by Harsha2lucky - https://uiverse.io/Harsha2lucky/dangerous-mouse-44
+MIT License, Copyright (c) Harsha2lucky
+-->
+<style>
+body:has(.auth .split){background:#dde1e7!important}
+.auth .split{box-sizing:border-box;width:100%;max-width:330px;background:#dde1e7!important;border:0!important;border-radius:10px!important;box-shadow:-3px -3px 7px #ffffff73,2px 2px 5px rgba(94,104,121,.288)!important;overflow:hidden}
+.auth .lp{padding:40px 30px!important;text-align:center}
+.auth .lp .wt{font-size:33px;font-weight:600;margin:0 0 8px;color:#595959}
+.auth .lp input:not([type=checkbox]){height:50px;width:100%;box-sizing:border-box;margin:0 0 20px;padding:0 44px 0 45px;border:0!important;outline:none;border-radius:25px!important;background-color:#dde1e7!important;color:#595959;font-size:17px;box-shadow:inset 2px 2px 5px #BABECC,inset -5px -5px 10px #ffffff73!important}
+.auth .lp input:not([type=checkbox]):focus{box-shadow:inset 1px 1px 2px #BABECC,inset -1px -1px 2px #ffffff73!important}
+.auth .lp input::placeholder{color:#666}
+.auth .lp .pw{margin:0}.auth .lp .pw .eye{top:6px;right:10px}
+.auth .lp .sr36{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.auth .lp .rf{margin:-6px 0 6px;padding:0 5px;gap:8px;flex-wrap:wrap}
+.auth .lp .rf a{color:#666!important;font-size:15px!important;font-weight:400;text-decoration:none}.auth .lp .rf a:hover{text-decoration:underline}
+.auth .lp .tabs{background:none;gap:12px}
+.auth .lp .tabs button{background:#dde1e7;border:0;border-radius:25px;color:#595959;box-shadow:2px 2px 5px #BABECC,-5px -5px 10px #ffffff73}
+.auth .lp .tabs button.on{color:#3498db;border:0;box-shadow:inset 2px 2px 5px #BABECC,inset -5px -5px 10px #ffffff73}
+.auth .lp .bt{display:flex;flex-direction:column;gap:12px;margin-top:8px}
+.auth .lp #authbtn,.auth .lp .bt .btn.out{width:100%;height:50px;min-height:50px;font-size:18px;font-weight:600;background:#dde1e7!important;border-radius:25px;border:0;outline:none;color:#595959!important;box-shadow:2px 2px 5px #BABECC,-5px -5px 10px #ffffff73!important}
+.auth .lp #authbtn:focus,.auth .lp #authbtn:active{color:#3498db!important;box-shadow:inset 2px 2px 5px #BABECC,inset -5px -5px 10px #ffffff73!important}
+.auth .lp .bt .btn.out{color:#3498db!important;font-size:16px}
+.auth .lp .bt .btn:focus-visible{outline:2px solid #3498db}
+.auth .lp .bt .btn::after{display:none}
+</style>
+<script>
+(function(){
+const _av=authView;
+authView=function(){_av.apply(this,arguments);
+ document.querySelectorAll('.auth .lp label:not(.rm)').forEach(l=>{
+  const next=l.nextElementSibling,inp=next&&(next.matches('input')?next:next.querySelector('input'));
+  if(!inp)return;
+  const name=l.textContent.replace(/^[^A-Za-z]+/,'').trim();
+  inp.placeholder=name;inp.setAttribute('aria-label',name);l.classList.add('sr36')});
+};
+})();
+</script>
+
+<!-- PH-V37: popup motion -->
+<style>
+@media screen and (prefers-reduced-motion:no-preference){
+ #mdl .mb{animation:sp37 .65s cubic-bezier(.34,1.56,.64,1) backwards!important}
+ #mdl .mb>*:not(.mx),.ty-box>*:not(.ty-ok){animation:up37 .45s .15s ease-out backwards}
+ #mdl .mb>*:nth-child(3),.ty-box>*:nth-child(3){animation-delay:.22s}
+ #mdl .mb>*:nth-child(4),.ty-box>*:nth-child(4){animation-delay:.29s}
+ #mdl .mb>*:nth-child(n+5),.ty-box>*:nth-child(n+5){animation-delay:.36s}
+ #mdl .mx{transition:rotate .25s}#mdl .mx:hover{rotate:90deg}
+ .ty-box{animation:sp37 .65s cubic-bezier(.34,1.56,.64,1) backwards!important}
+ .ty-box .ty-ok{position:relative}
+ .ty-box .ty-ok::after{content:"";position:absolute;inset:0;border-radius:50%;border:3px solid #22c55e;animation:rg37 1.4s .5s ease-out infinite}
+ .ty-box .ty-st{animation:up37 .45s .3s ease-out backwards,wv37 1.6s .9s ease-in-out infinite}
+ #dvPop .dv-card{animation:fl37 .75s cubic-bezier(.34,1.4,.64,1) backwards}
+ #dvPop .dv-img{animation:bb37 3s ease-in-out infinite}
+ #toast.show{animation:tt37 .55s cubic-bezier(.34,1.56,.64,1)}
+}
+@keyframes sp37{from{opacity:0;translate:0 90px;scale:.7}}
+@keyframes up37{from{opacity:0;translate:0 18px}}
+@keyframes rg37{from{opacity:.8}to{opacity:0;scale:1.6}}
+@keyframes wv37{50%{translate:0 -4px;scale:1.08}}
+@keyframes fl37{from{opacity:0;rotate:y 90deg;scale:.8}}
+@keyframes bb37{50%{translate:0 -6px}}
+@keyframes tt37{from{translate:0 -30px;scale:.85}}
+</style>
+<!-- PH-V38: login form closer to the Uiverse original
+From Uiverse.io by Harsha2lucky - https://uiverse.io/Harsha2lucky/dangerous-mouse-44
+MIT License, Copyright (c) Harsha2lucky
+-->
+<style>
+.auth .lp #authbtn::before,.auth .lp .bt .btn::before{display:none!important}
+.auth .lp .lg0,.auth .lp>p.mut{display:none}
+.auth .lp .wt{margin-bottom:35px}
+.auth .lp input.hasic{background-position:16px center!important;background-repeat:no-repeat!important;background-size:19px!important;padding-left:45px!important}
+.auth .lp .sg38{color:#595959;font-size:16px;margin:0}
+.auth .lp .bt .btn.sg38a{display:inline;width:auto;height:auto;min-height:0;padding:0 0 0 5px!important;margin:0;background:none!important;box-shadow:none!important;border-radius:0;color:#3498db!important;font-size:16px;font-weight:400}
+.auth .lp .bt .btn.sg38a:hover{text-decoration:underline;transform:none}
+</style>
+<script>
+(function(){
+const svg=(box,d)=>'url("data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+box+'"><path fill="#595959" d="'+d+'"/></svg>')+'")';
+const USER=svg('0 0 512 512','M256 0c-74.439 0-135 60.561-135 135s60.561 135 135 135 135-60.561 135-135S330.439 0 256 0zM423.966 358.195C387.006 320.667 338.009 300 286 300h-60c-52.008 0-101.006 20.667-137.966 58.195C51.255 395.539 31 444.833 31 497c0 8.284 6.716 15 15 15h420c8.284 0 15-6.716 15-15 0-52.167-20.255-101.461-57.034-138.805z');
+const LOCK=svg('0 0 384 512','M336 192h-16v-64C320 57.406 262.594 0 192 0S64 57.406 64 128v64H48c-26.453 0-48 21.523-48 48v224c0 26.477 21.547 48 48 48h288c26.453 0 48-21.523 48-48V240c0-26.477-21.547-48-48-48zm-229.332-64c0-47.063 38.27-85.332 85.332-85.332s85.332 38.27 85.332 85.332v64H106.668zm0 0');
+const _av=authView;
+authView=function(mode){_av.apply(this,arguments);
+ [['#em',USER],['#pw',LOCK]].forEach(([q,icon])=>{const el=document.querySelector('.auth '+q);if(!el)return;
+  el.classList.add('hasic');el.dataset.an='1';el.style.backgroundImage=icon});
+ if(mode&&mode!=='login')return;
+ const t=document.querySelector('.auth .wt'),b=document.getElementById('authbtn'),o=document.querySelector('.auth .bt .btn.out'),em=document.getElementById('em');
+ if(t)t.textContent='Login';if(b)b.textContent='Sign in';if(em){em.placeholder='Email';em.setAttribute('aria-label','Email')}
+ if(o){const line=document.createElement('div');line.className='sg38';line.textContent='Not a member?';
+  o.classList.add('sg38a');o.textContent='signup now';line.appendChild(o);document.querySelector('.auth .bt').appendChild(line)}
+};
+})();
+</script>
+<!-- PH-V39: admin menu toggle
+From Uiverse.io by vinodjangid07 - https://uiverse.io/vinodjangid07/tame-eagle-29
+MIT License, Copyright (c) vinodjangid07 (Vinod Jangid)
+-->
+<style>
+@media(max-width:820px){
+ .sd .dots{position:relative;width:40px!important;height:40px!important;padding:0;background:none!important;border:0;border-radius:4px;flex-direction:column;align-items:center;justify-content:center;gap:10px;cursor:pointer;transition-duration:.3s}
+ .sd .dots::before{display:none!important}
+ .dt39{display:block;width:100%;height:4px;background:rgb(253,255,243);border-radius:5px;transition-duration:.3s}
+ .sd.open .dots{transform:rotate(-90deg)}
+ .sd.open .dt39:nth-child(1){transform:translateY(28px) rotate(-60deg);transform-origin:left;z-index:1}
+ .sd.open .dt39:nth-child(2){transform:translateY(14px) rotate(60deg);transform-origin:right;margin-left:0;z-index:2}
+}
+</style>
+<script>
+(function(){
+const _av=adminView;
+adminView=function(){const r=_av.apply(this,arguments);
+ const b=document.querySelector('.sd .dots');
+ if(b&&!b.querySelector('.dt39'))b.innerHTML='<span class="dt39"></span><span class="dt39"></span><span class="dt39"></span>';
+ return r};
+})();
+</script>
 <!-- PH-V17: receipt printer animation after ordering -->
 <style>
 #prn17{position:fixed;inset:0;z-index:2050;overflow:auto;background:rgba(15,17,17,.72);padding:24px 14px;display:flex}
@@ -3810,6 +3965,86 @@ new MutationObserver(()=>document.querySelectorAll('.rv-list').forEach(run)).obs
 })();
 </script>
 
-<!-- PH-V34: loading screen covers header and bottom bar -->
-<style>#splash{z-index:3000!important}</style>
+<!-- PH-V40: student guided tour. Web adaptation of SpotlightTour (SwiftUI).
+Copyright (c) 2026 Saivion Hayes
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, and distribute the Software as part of an application, website, or product, subject to the following conditions:
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+Commons Clause Restriction: You may use this Software, including for any commercial purpose, so long as you do not sell, sublicense, or redistribute the components themselves, whether alone, in a bundle, or as a ported version.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+-->
+<style>
+#tr40{position:fixed;inset:0;z-index:2150}
+#tr40 .block{position:absolute;inset:0}
+#tr40 .hole{position:fixed;box-sizing:border-box;border:2px solid #f00;box-shadow:0 0 0 200vmax rgba(10,10,10,.52);pointer-events:none;transition:all .35s cubic-bezier(.22,1,.36,1)}
+#tr40 .card{position:fixed;box-sizing:border-box;width:min(340px,calc(100vw - 24px));background:#fff;color:#0a0a0a;border-radius:24px;padding:16px 18px;box-shadow:0 14px 34px rgba(0,0,0,.28);transition:top .55s cubic-bezier(.34,1.4,.64,1),left .55s cubic-bezier(.34,1.4,.64,1)}
+#tr40 .n{font-size:12px;letter-spacing:.6px;color:#525252}#tr40 h4{margin:4px 0;font-size:19px}#tr40 p{margin:0;color:#404040;font-size:14px;line-height:1.5}
+#tr40 .dots40{display:flex;gap:5px;margin-top:12px}#tr40 .dots40 i{width:6px;height:6px;border-radius:6px;background:#dadada;transition:all .3s}#tr40 .dots40 i.on{width:18px;background:#f00}
+#tr40 .row{display:flex;justify-content:flex-end;gap:14px;margin-top:12px}
+#tr40 button{min-height:44px;border-radius:999px;padding:0 20px;font:600 14px inherit;cursor:pointer;border:1px solid #e5e5e5;background:#fff;color:#404040}
+#tr40 .next{background:#0a0a0a;border-color:#0a0a0a;color:#fff}
+#tr40.nudge .card{animation:ng40 .45s}
+@keyframes ng40{35%{scale:1.04}}
+@media(prefers-reduced-motion:reduce){#tr40 *{transition:none!important;animation:none!important}}
+</style>
+<script>
+(function(){
+const STEPS=[
+ ['#bnav a[data-k="up"],#drop','Upload files','Tap here to choose your PDF, photo or document. Then pick the print type, pages and copies, and pay.'],
+ ['#bnav a[data-k="files"],#shopf,#subnav a:nth-child(2)','Ready files','Files the shop has already added. Tap one to print it without uploading.'],
+ ['.hsearch,#sfq','Search','Type a name to find a ready file quickly.'],
+ ['#bnav a[data-k="orders"],#mine,#subnav a:nth-child(3)','Your orders','Track printing, pay, view your bill and show your barcode here.'],
+ ['#bnav a[data-k="call"],.shopc','Contact the shop','Call or message the shopkeeper if you need help.'],
+ ['#acct .acb','Your account','Your details, orders, shop contact and Log out are here.']];
+let steps=[],i=0,box=null,el=null;
+const seen=()=>'ph_tour_'+(user&&user.id);
+const find=q=>[...document.querySelectorAll(q)].find(e=>e.offsetParent!==null||e.getClientRects().length&&getComputedStyle(e).display!=='none');
+function end(){if(!box)return;box.remove();box=el=null;removeEventListener('resize',place);removeEventListener('scroll',place,true);document.removeEventListener('keydown',key);document.removeEventListener('click',tapped,true);
+ try{localStorage.setItem(seen(),'1')}catch(e){}}
+function place(){
+ if(!box||!el)return;if(!el.isConnected)return end();
+ const r=el.getBoundingClientRect(),W=innerWidth,H=innerHeight,p=8,
+  x=Math.max(4,r.left-p),y=Math.max(4,r.top-p),x2=Math.min(W-4,r.right+p),y2=Math.min(H-4,r.bottom+p),w=x2-x,h=y2-y;
+ const hole=box.querySelector('.hole');
+ Object.assign(hole.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px',borderRadius:(w<90&&h<90?'50%':h<=68?'999px':'18px')});
+ box.querySelector('.block').style.clipPath=`polygon(0 0,100% 0,100% 100%,0 100%,0 0,${x}px ${y}px,${x}px ${y2}px,${x2}px ${y2}px,${x2}px ${y}px,${x}px ${y}px,0 0)`;
+ const c=box.querySelector('.card'),cw=c.offsetWidth,ch=c.offsetHeight;
+ let top=y2+16+ch<=H-10?y2+16:y-16-ch>=10?y-16-ch:H-ch-10;
+ c.style.top=top+'px';c.style.left=Math.min(Math.max(12,x+w/2-cw/2),W-cw-12)+'px';
+}
+function show(n){
+ if(n<0)return;if(n>=steps.length)return end();
+ i=n;const [q,title,msg]=steps[i];el=find(q);if(!el)return show(n+1);
+ el.scrollIntoView({block:'center',behavior:'instant'});
+ box.querySelector('.n').textContent=(i+1)+' OF '+steps.length;
+ box.querySelector('h4').textContent=title;box.querySelector('p').textContent=msg;
+ box.querySelector('.dots40').innerHTML=steps.map((s,k)=>'<i class="'+(k===i?'on':'')+'"></i>').join('');
+ const last=i===steps.length-1;box.querySelector('.next').textContent=last?'Done':'Next';box.querySelector('.skip').hidden=last;
+ place();setTimeout(place,380);
+}
+const key=e=>{if(e.key==='Escape')end();else if(e.key==='ArrowRight'){e.preventDefault();show(i+1)}else if(e.key==='ArrowLeft'){e.preventDefault();show(i-1)}};
+const tapped=e=>{if(el&&el.contains(e.target))setTimeout(()=>show(i+1),0)};
+function start(){
+ if(box||!user||isAdmin(user))return;
+ steps=STEPS.filter(s=>find(s[0]));if(!steps.length)return;
+ box=document.createElement('div');box.id='tr40';
+ box.innerHTML='<div class="block"></div><div class="hole"></div><div class="card" role="dialog" aria-modal="true" aria-live="polite"><div class="n"></div><h4></h4><p></p><div class="dots40"></div><div class="row"><button type="button" class="skip">Skip</button><button type="button" class="next">Next</button></div></div>';
+ document.body.appendChild(box);
+ box.querySelector('.skip').onclick=end;box.querySelector('.next').onclick=()=>show(i+1);
+ box.querySelector('.block').onclick=()=>{box.classList.remove('nudge');void box.offsetWidth;box.classList.add('nudge')};
+ addEventListener('resize',place);addEventListener('scroll',place,true);document.addEventListener('keydown',key);document.addEventListener('click',tapped,true);
+ show(0);box.querySelector('.next').focus();
+}
+function auto(){
+ if(!user||isAdmin(user))return;try{if(localStorage.getItem(seen()))return}catch(e){}
+ const wait=()=>{if(document.getElementById('splash')||document.querySelector('#mdl,#upl,#prn17'))return setTimeout(wait,500);if(document.getElementById('drop'))start()};
+ setTimeout(wait,900);
+}
+const _sv=studentView;studentView=function(){_sv.apply(this,arguments);auto()};
+new MutationObserver(()=>{const m=document.querySelector('#acct .acm');
+ if(!m||m.querySelector('.tour40'))return;
+ const b=document.createElement('button');b.type='button';b.className='it tour40';b.textContent='How to use (app tour)';
+ b.onclick=()=>{closeAcct();if(!document.getElementById('drop'))studentView();setTimeout(start,150)};
+ m.insertBefore(b,m.querySelector('.out'))}).observe(document.body,{childList:true,subtree:true});
+})();
+</script>
 </body></html>
