@@ -3989,14 +3989,15 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <script>
 (function(){
 const STEPS=[
- ['#bnav a[data-k="up"],#drop','Upload files','Tap here to choose your PDF, photo or document. Then pick the print type, pages and copies, and pay.'],
- ['#bnav a[data-k="files"],#shopf,#subnav a:nth-child(2)','Ready files','Files the shop has already added. Tap one to print it without uploading.'],
+ ['#bnav a[data-k="home"],header .logo','Home','Takes you back to the top of the main page.'],
+ ['#bnav a[data-k="files"],#shopf','Files','Files the shop has already added. Tap one to print it without uploading.'],
+ ['#bnav a[data-k="up"],#drop','Upload','Tap here to choose your PDF, photo or document. Then pick the print type, pages and copies, and pay.'],
+ ['#bnav a[data-k="orders"],#mine','Orders','Track printing, pay, view your bill and show your barcode here.'],
+ ['#bnav a[data-k="call"],.shopc','Call','Calls the shopkeeper if you need help.'],
  ['.hsearch,#sfq','Search','Type a name to find a ready file quickly.'],
- ['#bnav a[data-k="orders"],#mine,#subnav a:nth-child(3)','Your orders','Track printing, pay, view your bill and show your barcode here.'],
- ['#bnav a[data-k="call"],.shopc','Contact the shop','Call or message the shopkeeper if you need help.'],
  ['#acct .acb','Your account','Your details, orders, shop contact and Log out are here.']];
 let steps=[],i=0,box=null,el=null;
-const seen=()=>'ph_tour_'+(user&&user.id);
+const seen=()=>'ph_tour2_'+(user&&user.id);
 const find=q=>[...document.querySelectorAll(q)].find(e=>e.offsetParent!==null||e.getClientRects().length&&getComputedStyle(e).display!=='none');
 function end(){if(!box)return;box.remove();box=el=null;removeEventListener('resize',place);removeEventListener('scroll',place,true);document.removeEventListener('keydown',key);document.removeEventListener('click',tapped,true);
  try{localStorage.setItem(seen(),'1')}catch(e){}}
