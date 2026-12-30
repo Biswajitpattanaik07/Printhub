@@ -4000,7 +4000,7 @@ let steps=[],i=0,box=null,el=null;
 const seen=()=>'ph_tour2_'+(user&&user.id);
 const find=q=>[...document.querySelectorAll(q)].find(e=>e.offsetParent!==null||e.getClientRects().length&&getComputedStyle(e).display!=='none');
 function end(){if(!box)return;box.remove();box=el=null;removeEventListener('resize',place);removeEventListener('scroll',place,true);document.removeEventListener('keydown',key);document.removeEventListener('click',tapped,true);
- try{localStorage.setItem(seen(),'1')}catch(e){}}
+ try{sessionStorage.setItem(seen(),'1')}catch(e){}}
 function place(){
  if(!box||!el)return;if(!el.isConnected)return end();
  const r=el.getBoundingClientRect(),W=innerWidth,H=innerHeight,p=8,
@@ -4036,10 +4036,11 @@ function start(){
  show(0);box.querySelector('.next').focus();
 }
 function auto(){
- if(!user||isAdmin(user))return;try{if(localStorage.getItem(seen()))return}catch(e){}
+ if(!user||isAdmin(user))return;try{if(sessionStorage.getItem(seen()))return}catch(e){}
  const wait=()=>{if(document.getElementById('splash')||document.querySelector('#mdl,#upl,#prn17'))return setTimeout(wait,500);if(document.getElementById('drop'))start()};
  setTimeout(wait,900);
 }
+const _lo=logout;logout=function(){try{sessionStorage.removeItem(seen())}catch(e){}end();try{sessionStorage.removeItem(seen())}catch(e){}return _lo.apply(this,arguments)};
 const _sv=studentView;studentView=function(){_sv.apply(this,arguments);auto()};
 new MutationObserver(()=>{const m=document.querySelector('#acct .acm');
  if(!m||m.querySelector('.tour40'))return;
@@ -4047,5 +4048,32 @@ new MutationObserver(()=>{const m=document.querySelector('#acct .acm');
  b.onclick=()=>{closeAcct();if(!document.getElementById('drop'))studentView();setTimeout(start,150)};
  m.insertBefore(b,m.querySelector('.out'))}).observe(document.body,{childList:true,subtree:true});
 })();
+</script>
+
+<!-- PH-V43: reliable invoice printing -->
+<style>
+#pr43{display:none}
+@media print{
+ html,body,body:has(#mdl),body:has(#upl){overflow:visible!important;height:auto!important;background:#fff!important;filter:none!important}
+ body.has43>*:not(#pr43){display:none!important}
+ body.has43 #pr43{display:block!important;color:#0f172a}
+ #pr43 *{animation:none!important;transition:none!important}
+ #pr43 .noprint,#pr43 .mx,#pr43 button{display:none!important}
+ #pr43 .inv{margin:0 auto!important}
+}
+</style>
+<script>
+addEventListener('beforeprint',()=>{
+ document.getElementById('pr43')?.remove();document.body.classList.remove('has43');
+ const src=[...document.querySelectorAll('#mdl .mb')];
+ if(!src.length)src.push(...document.querySelectorAll('#rcpt .inv'));
+ if(!src.length)return;
+ const out=document.createElement('div');out.id='pr43';
+ src.forEach(el=>{const c=el.cloneNode(true),from=el.querySelectorAll('canvas');
+  c.querySelectorAll('canvas').forEach((cv,i)=>{try{const img=new Image();img.src=from[i].toDataURL();img.style.cssText=cv.style.cssText;img.width=cv.width;img.style.display='block';
+    const own=cv.parentNode.querySelector('img[src^="data:"]');own?cv.remove():cv.replaceWith(img)}catch(e){}});
+  if(c.classList.contains('mb'))out.append(...c.childNodes);else out.appendChild(c)});
+ document.body.appendChild(out);document.body.classList.add('has43');
+});
 </script>
 </body></html>
